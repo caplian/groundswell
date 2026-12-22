@@ -1,0 +1,22 @@
+# The version of every package the measured runs used (Python 3.14). Install with:
+#   pip install -c constraints.txt -e .          (add '.[test]' in place of '.' to run the tests)
+anyio==4.16.0
+beautifulsoup4==4.15.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+cryptography==51.0.1
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.29.0
+idna==3.22
+iniconfig==2.3.1
+packaging==26.4
+pdfminer.six==20260107
+pluggy==1.7.0
+pycparser==3.12
+Pygments==2.21.0
+pypdf==7.3.0
+pytest==9.2.0
+soupsieve==4.1.5
+typing_extensions==4.16.0

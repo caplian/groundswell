@@ -1,0 +1,15 @@
+investigator
+Copyright 2026 caplian
+
+Required Notice: Copyright 2026 caplian (https://github.com/caplian/investigator)
+
+Licensed under the PolyForm Noncommercial License 1.0.0 (see LICENSE, or
+https://polyformproject.org/licenses/noncommercial/1.0.0): free to use, change and share for noncommercial purposes;
+commercial use is not permitted.
+
+This repository holds no third-party data. The program can screen names against sanctions and
+politically-exposed-person lists that the user imports with scripts/import_lists.py; those lists come from
+OpenSanctions (opensanctions.org), which licenses its data under CC BY-NC 4.0, and are not part of this repository.
+
+The reports the program writes quote the pages they cite. The quotes belong to their publishers; the example
+under examples/ reproduces short quotes with their addresses for the purpose of showing the sources of each sentence.

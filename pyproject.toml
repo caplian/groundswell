@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "investigator"
+version = "0.1.0"
+description = "Self-hosted investigation reports: search, read, extract claims, write a sourced report"
+requires-python = ">=3.12"
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE", "NOTICE"]
+readme = "README.md"
+dependencies = [
+    "httpx==0.29.0",
+    "httpcore==1.0.9",
+    "beautifulsoup4==4.15.0",
+    "pypdf==7.3.0",
+    "pdfminer.six==20260107",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
+[project.scripts]
+investigator = "investigator.__main__:main"
+
+[tool.setuptools]
+packages = ["investigator"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
