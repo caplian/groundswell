@@ -84,4 +84,7 @@ def test_a_shared_lock_held_elsewhere_refuses_and_frees_the_user_lock(tmp_path, 
 
 def test_the_user_lock_is_at_a_fixed_place(monkeypatch):
     monkeypatch.setenv("XDG_RUNTIME_DIR", "/elsewhere")
+    if os.name != "posix":                  # no runtime folder there: the one lock file is the user's own
+        assert gpulock.user_path() == ""
+        return
     assert gpulock.user_path() in ("", f"/run/user/{os.getuid()}/odysseus-gpu.lock")

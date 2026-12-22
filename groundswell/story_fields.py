@@ -254,7 +254,7 @@ def fields(g, day, run=None):
     pd = g.get("page_dates") or {}
     CTX.clear(); ON_PAGE.clear(); ON_CASE.clear()
     if run and os.path.exists(os.path.join(run, "context.json")):
-        cj = json.load(open(os.path.join(run, "context.json")))
+        cj = json.load(open(os.path.join(run, "context.json"), encoding="utf-8"))
         CTX.update(cj.get("around", {})); ON_PAGE.update(cj.get("page_dates_all", {})); ON_CASE.update(cj.get("page_case", {}))
     PARTY_LABELS.clear(); PARTY_LABELS.update(re.sub(r"\W", "", p.lower()) for p in g.get("parties") or [] if len(p) > 3)
     out = {}

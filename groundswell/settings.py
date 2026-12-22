@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tomllib
 from typing import Dict, List
 
@@ -53,6 +54,8 @@ def missing_line(names: List[str]) -> str:
 
 def read_by_others(file: str) -> bool:
     """Whether another user of the machine can read the key file."""
+    if sys.platform == "win32":           # Windows keeps who may read a file elsewhere, and a user's own folder is theirs alone
+        return False
     try:
         return bool(os.stat(file).st_mode & 0o077)
     except OSError:

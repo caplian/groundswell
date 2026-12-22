@@ -15,8 +15,10 @@ from __future__ import annotations
 
 import sys
 
-if sys.platform == "win32":           # the locks and the page's process control are those of Linux
-    sys.exit("groundswell runs on Linux. On Windows, install it inside WSL2 (see docs/SETUP.md).")
+if sys.platform == "win32":             # output that goes to a file or to another program is UTF-8 there as it is on Linux
+    for _stream in (sys.stdout, sys.stderr):
+        if _stream is not None and not _stream.isatty():
+            _stream.reconfigure(encoding="utf-8")
 
 import argparse
 import dataclasses
@@ -28,8 +30,10 @@ import os
 import re
 import time
 
+import httpx
+
 from groundswell import gpulock, io014, pipeline, replay, runfmt, settings
-from groundswell.llm import WRITER_KINDS, CallStore, LLMClient, StoreReplay, call_timeout
+from groundswell.llm import NO_THINKING, WRITER_KINDS, CallStore, LLMClient, StoreReplay, call_timeout, server_kind
 from groundswell.context import Clock, Config, Progress, RunContext
 from groundswell.lists import ListMissing, ListStore
 from groundswell.screening import load as screening_load
@@ -113,7 +117,7 @@ def cmd_run(a) -> int:
             return 1
         os.makedirs(a.out, exist_ok=True)
         client = LLMClient(a.writer, a.writer_model, store=CallStore(os.path.join(a.out, "calls.jsonl")),
-                           progress=ctx.progress)
+                           progress=ctx.progress, kind=server_kind(a.writer))
         model = Routed(client, model, WRITER_KINDS)
         model_name = a.writer_model
         model_info = {"writer": {"model": a.writer_model, "context": client.context, "concurrency": 1,
@@ -141,6 +145,7 @@ def cmd_run(a) -> int:
     return 0 if rec["status"] == "done" else 2
 
 
+TRIED: dict = {}        # the model servers this process has tried with a request (preflight.compatible_checks): a report runs its checks twice
 PAID_STORE = os.path.expanduser("~/.local/share/groundswell/paid-search.jsonl")
 
 
@@ -293,16 +298,18 @@ def cmd_investigate(a) -> int:
         sources["tape_index_sha256"] = _sha(os.path.join(a.tape, "index.jsonl"))
         web = tape if a.tape_mode == "replay" else FillTransport(
             tape, live, TapeWriter(a.fill_tape or a.tape.rstrip("/") + "-fill"))
-    client = LLMClient(a.model, a.model_name, concurrency=cfg.model_concurrency,
-                       store=CallStore(os.path.join(a.out, "calls.jsonl")))
-    model_info = {"server": pf.server_props(a.model, a.model_name), "context": client.context, "concurrency": cfg.model_concurrency,
+    kind = server_kind(a.model)
+    loaded = pf.loaded_context(pf._base(a.model), httpx.Client(trust_env=False), a.model_name, kind)       # Ollama says it; None elsewhere: the client asks the server
+    client = LLMClient(a.model, a.model_name, concurrency=cfg.model_concurrency, context=loaded,
+                       store=CallStore(os.path.join(a.out, "calls.jsonl")), kind=kind)
+    model_info = {"server": pf.server_props(a.model, a.model_name) if kind == "llama.cpp" else {"kind": kind}, "context": client.context, "concurrency": cfg.model_concurrency,
                   "calls": "calls.jsonl"}
 
     def checks():
         if a.skip_preflight:
             return {"ok": True, "skipped": True, "checks": []}
         probe, soft = probe_searcher(a) if web_live and a.searx else None, getattr(a, "soft_checks", False)
-        res = pf.run_checks(a.model, model=a.model_name, held_by_run=True, try_lock=lambda: "", web=web_live, searcher=probe,
+        res = pf.run_checks(a.model, model=a.model_name, held_by_run=True, try_lock=lambda: "", tried=TRIED, web=web_live, searcher=probe,
                             reserve_key_set=bool(key), allow_long_uptime=a.allow_long_uptime, this_machine=not soft)
         for c in res["checks"]:             # `report` with SearXNG as its only search: a probe with no result stops the run
             if soft and not key and c["name"] == "search_probe" and not c["ok"]:
@@ -310,6 +317,8 @@ def cmd_investigate(a) -> int:
         return res
     cancel = threading.Event()
     stop_on_interrupt = signal.signal(signal.SIGINT, lambda *_: cancel.set())   # Ctrl-C: the run stops and records why
+    if hasattr(signal, "SIGBREAK"):          # Windows: how the local page asks a run to stop
+        signal.signal(signal.SIGBREAK, lambda *_: cancel.set())
     try:
         r = pipeline.run_investigation(query, cfg, out=a.out, model=client, web=web, tape_mode=a.tape_mode, day=day,
                                        plan_log=plan_log, schedule=src if a.plan_from and plan_log else None, screen_list=lst, sec_contact=contact,
@@ -371,7 +380,7 @@ def cmd_report(a, parse) -> int:
             print(f"not starting: the paid search cost {spent:.2f} USD this month and the limit is {a.search_month_usd:.2f}. "
                   "Raise it with --search-month-usd N.", file=sys.stderr)
             return 1
-        first = pf.run_checks(a.model, model=a.model_name, held_by_run=True, try_lock=lambda: "", web=False, allow_long_uptime=True, this_machine=False)
+        first = pf.run_checks(a.model, model=a.model_name, held_by_run=True, try_lock=lambda: "", web=False, allow_long_uptime=True, this_machine=False, tried=TRIED)
         for c in first["checks"]:
             c["hard"] = c["hard"] and c["name"] != "model_slots_idle"
         lines = pf.advice(first, a.model, a.model_name)
@@ -451,14 +460,16 @@ def cmd_check(a) -> int:
         key = _reserve_key(a)
     except NoKeyFile as e:
         fix.append(str(e))
-    res = pf.run_checks(a.model, model=a.model_name, held_by_run=True, try_lock=lambda: "", web=False, allow_long_uptime=True, this_machine=False)
+    res = pf.run_checks(a.model, model=a.model_name, held_by_run=True, try_lock=lambda: "", web=False, allow_long_uptime=True, this_machine=False, tried=TRIED)
     for c in res["checks"]:                 # a server busy with another request is nothing to fix in the set-up
         c["hard"] = c["hard"] and c["name"] != "model_slots_idle"
     fix += pf.advice(res, a.model, a.model_name)
     by = {c["name"]: c for c in res["checks"]}
     if not fix:
         v = by["model_props"]["value"]
-        notes.append(f"model server: {a.model_name} answers ({v.get('n_ctx')} tokens, llama.cpp {v.get('build') or 'build not given'})")
+        notes.append(f"model server: {a.model_name} answers ({v.get('n_ctx')} tokens, llama.cpp {v.get('build') or 'build not given'})" if "server" not in v else
+                     f"model server: {a.model_name} answers through {'Ollama' if v['server'] == 'ollama' else 'a server that is not llama.cpp'} in the form asked" +
+                     (f", loaded with {v['n_ctx']} tokens for a request" if v.get("n_ctx") else f"; a request of {v['tried']} tokens came back whole") + f" ({v['secs']} s)")
     if a.exa_key_file and settings.read_by_others(a.exa_key_file):
         fix.append(f"the key file {a.exa_key_file} can be read by other users of this machine: chmod 600 {a.exa_key_file}")
     if a.exa_key_file and not key and not fix:
@@ -512,7 +523,8 @@ def _story(run: str, out: str, model: str, model_name: str, day: str = "") -> in
             day = json.load(fh).get("day") or ""
     code = 0
     try:
-        story.main(run, out, model, model_name, day or None)
+        kind = server_kind(model)
+        story.main(run, out, model, model_name, day or None, **({} if kind == "llama.cpp" else {"more": NO_THINKING}))
     except story_fields.Stopped as e:
         print(f"{e}\nThe model server did not give a usable reply to these requests, so the report may lack parts. "
               "The same command on the same folder asks them again.", file=sys.stderr)

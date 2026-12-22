@@ -242,7 +242,7 @@ def test_progress_and_tripwires(tmp_path):
 def test_no_earlier_program_code_imported():
     here = os.path.join(os.path.dirname(__file__), "..", "groundswell")
     for p in glob.glob(os.path.join(here, "*.py")):
-        src = open(p).read()
+        src = open(p, encoding="utf-8").read()
         assert "from src" not in src and "import src" not in src and "services.search" not in src, p
 
 

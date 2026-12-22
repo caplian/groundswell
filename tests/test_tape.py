@@ -67,7 +67,7 @@ def test_the_tape_is_the_earlier_wire_format(tmp_path):
     rec = RecordingTransport(FakeLive(), TapeWriter(str(tmp_path / "t"), clock=lambda: 5.0))
     rec.search("Acme fine", 10)
     rec.fetch("https://a.example/doc.pdf")
-    lines = [json.loads(l) for l in open(tmp_path / "t" / "index.jsonl")]
+    lines = [json.loads(l) for l in open(tmp_path / "t" / "index.jsonl", encoding="utf-8")]
     assert lines[0]["key"] == '["Acme fine", 10]' and lines[0]["meta"] == {"providers": ["searxng"], "error": ""}
     assert set(lines[1]["meta"]) == {"url", "title", "og_image", "success", "retrieval", "error", "alt_pages"}
     blob = open(tmp_path / "t" / "blobs" / lines[1]["blob"], "rb").read()

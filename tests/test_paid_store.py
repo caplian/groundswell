@@ -70,7 +70,7 @@ def test_spending_that_cannot_be_recorded_stops_the_paid_search(tmp_path):
     s, asked = run(PaidStore(str(tmp_path / "file" / "paid.jsonl")))       # its folder is a file
     assert s.search("a")[0].url == "https://free.example/1" and not asked
     assert s.health.traces[0].reserve.startswith("skipped: spending record")
-    if os.geteuid():                        # the administrator writes to a read-only file: nothing to see there
+    if getattr(os, "geteuid", lambda: 1)():                        # the administrator writes to a read-only file: nothing to see there
         p = tmp_path / "read-only.jsonl"
         p.write_text("")
         p.chmod(0o400)
@@ -112,7 +112,7 @@ def test_half_characters_in_page_text_or_in_a_torn_line_do_no_harm(tmp_path):
     with open(store.path, "ab") as fh:
         fh.write("é".encode()[:1])
     assert round(store.month_spent(), 4) == 0.014 and len(x.search("q")[0]) == 1
-    assert oct((tmp_path / "paid.jsonl").stat().st_mode)[-3:] == "600"
+    assert os.name != "posix" or oct((tmp_path / "paid.jsonl").stat().st_mode)[-3:] == "600"
 
 
 def test_a_torn_line_counts_as_spent_and_swallows_nothing(tmp_path):

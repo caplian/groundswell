@@ -77,7 +77,7 @@ def test_tapes_flat_and_nested(tmp_path):
               {"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": b"page text"})
     make_tape(tmp_path / "tape-run2" / "tape2", [{"kind": "get", "key": "https://b", "blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}], {"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": b"{}"})
     idx = io.tape_indexes(str(tmp_path))
-    assert [os.path.relpath(i, tmp_path) for i in idx] == ["tape-run1/index.jsonl", "tape-run2/tape2/index.jsonl"]
+    assert [os.path.relpath(i, tmp_path).replace(os.sep, "/") for i in idx] == ["tape-run1/index.jsonl", "tape-run2/tape2/index.jsonl"]
     e = [x for i in idx for x in io.load_tape(i, str(tmp_path))]
     assert [(x.tape, x.kind) for x in e] == [("tape-run1", "fetch"), ("tape-run1", "search"), ("tape-run2/tape2", "get")]
     assert e[0].content() == b"page text" and e[1].content() is None and e[2].content() == b"{}"

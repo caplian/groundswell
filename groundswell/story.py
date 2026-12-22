@@ -7,6 +7,7 @@ import httpx
 from . import story_fields as F
 
 URL, MODEL = "", ""                # the model server's chat address and the model's name: main() sets them
+TO_SERVER = {}                     # request fields for a server that is not llama.cpp (thinking off its way): main() sets them
 SECTIONS, FACTS, CENTRAL, MORE, LINES = 6, 60, 12, 12, 12          # at most: sections, their facts, central facts, facts the second look adds, lines of the timeline
 EVENTS = {"happened": 2, "cause": 2, "size": 1, "charged": 2, "ended": 2, "persons": 3, "answer": 1, "now": 1}      # what the opening must tell, and how many of each at most
 S = {"type": "string"}
@@ -23,7 +24,7 @@ each = lambda part, **p: arr(obj(p), minItems=len(part), maxItems=len(part))
 class Model:
     def __init__(self, out):
         """A run that stopped goes on from the replies its folder already holds."""
-        self.t0, self.failed, self.calls = time.time(), [], open(f"{out}/calls.jsonl", "a+")
+        self.t0, self.failed, self.calls = time.time(), [], open(f"{out}/calls.jsonl", "a+", encoding="utf-8")
         self.calls.seek(0)
         self.old = {x["key"]: x["reply"] for x in (json.loads(line) for line in self.calls if line.endswith("}\n"))}
         self.calls.write("\n")                              # ends a line cut off
@@ -37,7 +38,7 @@ class Model:
                 try:
                     r = httpx.post(URL, timeout=600, trust_env=False, json={
                         "model": MODEL, "temperature": .2 * k, "max_tokens": 4000, "messages": [{"role": "user", "content": prompt}],
-                        "chat_template_kwargs": {"enable_thinking": False}, "top_p": .8, "top_k": 20, "min_p": 0, "presence_penalty": 1.5,   # the tested server's
+                        "chat_template_kwargs": {"enable_thinking": False}, "top_p": .8, "top_k": 20, "min_p": 0, "presence_penalty": 1.5, **TO_SERVER,   # the tested server's
                         "response_format": {"type": "json_schema", "json_schema": {"name": "x", "schema": schema, "strict": True}}})
                     r.raise_for_status()
                     text = r.json()["choices"][0]["message"]["content"] or ""
@@ -71,7 +72,7 @@ def written(d):
 
 class Facts:
     def __init__(self, run, day):
-        g = json.load(open(f"{run}/gather.json"))
+        g = json.load(open(f"{run}/gather.json", encoding="utf-8"))
         self.day, self.question, self.log = day, g["question"], []
         self.fields = F.fields(g, day, run)
         self.by = {c["id"]: c for c in g["ledger"] if c["url"] not in (g.get("unlinked") or ()) and not any(x in c["url"] for x in F.NOT_SOURCES)}
@@ -497,9 +498,10 @@ def report(f, opening, body, lines, unknown):
     return "\n\n".join((f"# {f.question}", f"*{f.day}. {f.labels[4]}*", *(f"## {t}\n\n{x}" for t, x in parts if x))) + "\n"
 
 
-def main(run, out, url, model, day=None):
+def main(run, out, url, model, day=None, more=None):
     """Writes OUT/report.md from RUN/gather.json (and RUN/context.json, when story_context made one). `day` is the day of the gathering."""
-    global URL, MODEL
+    global URL, MODEL, TO_SERVER
+    TO_SERVER = dict(more or {})
     base = url.rstrip("/")
     URL, MODEL = base if base.endswith("/chat/completions") else base + ("" if base.endswith("/v1") else "/v1") + "/chat/completions", model
     os.makedirs(out, exist_ok=True)
@@ -512,8 +514,8 @@ def main(run, out, url, model, day=None):
     sections, central = plan(m, f, chosen); note(f"plan {[(t, len(x)) for t, x in sections]}, central {central}, ended {f.ended}, later {f.later}, answers {f.answer}")
     opening, body, lines, unknown = write(m, f, sections, central)
     text = report(f, opening, body, lines, unknown)
-    open(f"{out}/report.md", "w").write(text)
-    json.dump({"ended": f.ended, "later": f.later, "answers": f.answer, "sections": sections, "central": central, "log": f.log, "no reply": m.failed}, open(f"{out}/record.json", "w"), indent=1, ensure_ascii=False)
+    open(f"{out}/report.md", "w", encoding="utf-8").write(text)
+    json.dump({"ended": f.ended, "later": f.later, "answers": f.answer, "sections": sections, "central": central, "log": f.log, "no reply": m.failed}, open(f"{out}/record.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     note(f"done: {len(text.rsplit('\n## ', 1)[0].split())} words, {collections.Counter(x[0] for x in f.log)}")
     if m.failed:
         raise F.Stopped(f"written, but without a usable reply to {m.failed}")

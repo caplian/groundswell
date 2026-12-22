@@ -6,11 +6,14 @@ After a reboot the shared file is missing until root creates it. So our jobs alw
 user's own runtime folder, and then the shared one; they go on with the user lock alone only when the shared file is
 missing and this user cannot create it. Either one held by another job refuses."""
 import contextlib
-import fcntl
 import os
 import stat
+import tempfile
 
-PATH = "/run/lock/odysseus-gpu.lock"
+from . import portable
+
+# Windows has no /run: there one file in the temporary folder is the lock, and it is this user's own
+PATH = os.path.join(tempfile.gettempdir(), "groundswell-gpu.lock") if portable.WINDOWS else "/run/lock/odysseus-gpu.lock"
 _held = []
 
 
@@ -25,6 +28,8 @@ class LockMissing(LockUnavailable):
 def user_path() -> str:
     """This user's own lock file, at a fixed place (not the environment's: two shells must agree on it); "" when the
     runtime folder is not there, not ours, or open to others."""
+    if portable.WINDOWS:
+        return ""
     folder = f"/run/user/{os.getuid()}"
     try:
         st = os.stat(folder)
@@ -53,23 +58,23 @@ def _take(path: str):
 
 def _release(files) -> None:
     for f in reversed(files):
-        fcntl.flock(f, fcntl.LOCK_UN)
+        portable.unlock(f)
         f.close()
 
 
 def _take_one(path: str):
     try:
-        f = open(path, "a")
+        f = open(path, "a", encoding="ascii")
     except PermissionError:
         try:
-            f = open(path, "r")
+            f = open(path, "r", encoding="ascii")
         except FileNotFoundError:
             raise LockMissing(f"{path} does not exist and this user cannot create it (/run is cleared at boot): "
                               f"ask root to run 'touch {path}'") from None
     except FileNotFoundError:
         raise LockUnavailable(f"{path}: its folder is missing") from None
     try:
-        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        portable.lock(f, wait=False)
     except BlockingIOError:
         f.close()
         raise LockUnavailable("another GPU job holds the GPU lock") from None

@@ -275,8 +275,12 @@ def test_two_runs_on_one_tape_write_the_same_files(tmp_path):
     for name in ("one", "two"):
         tape = TapeTransport(str(tmp_path / "tape" / "index.jsonl"), str(tmp_path))
         assert go(tmp_path, name, tape, "replay", cfg=readers).status == "done"
-    for f in ("report.md", "claims.json", "analysis.json"):
-        assert (tmp_path / "one" / f).read_bytes() == (tmp_path / "two" / f).read_bytes(), f
+    def untimed(x):          # found_at is the second of the run a claim was found at: the clock's, not the tape's
+        return {k: untimed(v) for k, v in x.items() if k != "found_at"} if isinstance(x, dict) else [untimed(v) for v in x] if isinstance(x, list) else x
+    assert (tmp_path / "one" / "report.md").read_bytes() == (tmp_path / "two" / "report.md").read_bytes()
+    for f in ("claims.json", "analysis.json"):
+        one, two = (json.loads((tmp_path / name / f).read_text(encoding="utf-8")) for name in ("one", "two"))
+        assert untimed(one) == untimed(two), f
 
 
 def test_one_of_our_runs_is_replayed_from_its_own_folder(tmp_path, monkeypatch, capsys):

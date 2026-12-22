@@ -157,7 +157,7 @@ def test_stop_names_its_investigation(page, monkeypatch):
     assert f'action="/stop/{name}"' in ask(page, "GET", "/run/" + name)[2]
     assert ask(page, "POST", "/stop/another-run", **origin(page))[0] == 409 and killed == []       # not the one that runs: nothing is stopped
     assert ask(page, "POST", "/stop/" + name)[0] == 403 and killed == []                            # not from this page
-    assert ask(page, "POST", "/stop/" + name, **origin(page))[0] == 303 and killed == [(0, ui.signal.SIGINT)]
+    assert ask(page, "POST", "/stop/" + name, **origin(page))[0] == 303 and killed == [(0, ui.signal.CTRL_BREAK_EVENT if ui.portable.WINDOWS else ui.signal.SIGINT)]
 
 
 def test_a_run_that_never_started_says_so(page, tmp_path):
@@ -184,3 +184,11 @@ def test_a_report_whose_writing_lacked_replies_says_so_and_can_be_written_again(
     (run / "story" / "record.json").write_text(json.dumps({"no reply": []}))
     assert "Write the report again" not in ask(page, "GET", "/run/20260101-000000-x")[2]
     assert ask(page, "POST", "/resume/20260101-000000-x", **origin(page))[0] == 404
+
+
+def test_every_page_carries_its_own_icon_and_fetches_nothing_for_it():
+    import base64, re
+    page = ui._page("t", "<p>x</p>").decode("utf-8")
+    href = re.search(r'<link rel="icon" href="([^"]+)">', page).group(1)
+    assert href.startswith("data:image/svg+xml;base64,") and base64.b64decode(href.split(",", 1)[1]).startswith(b"<svg ")
+    assert "http" not in page.replace(href, "")

@@ -70,7 +70,7 @@ class ListStore:
         """The record's `screening` list block for the snapshots used: list_version and per-list sha256."""
         lists = {}
         for p in paths:
-            prov = json.load(open(os.path.join(p, "provenance.json")))
+            prov = json.load(open(os.path.join(p, "provenance.json"), encoding="utf-8"))
             lists[prov.get("dataset") or os.path.basename(os.path.dirname(p))] = {
                 "version": prov.get("version"), "sha256": prov.get("sha256")}
         return {"list_version": "+".join(f"{ds}:{v['version']}" for ds, v in sorted(lists.items())),   # as ScreeningList.version

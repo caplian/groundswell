@@ -57,7 +57,7 @@ def around(text, quote):
 
 
 def build(run, tapes):
-    g = json.load(open(os.path.join(run, "gather.json")))
+    g = json.load(open(os.path.join(run, "gather.json"), encoding="utf-8"))
     urls = {c["url"] for c in g["ledger"]}
     pages = pages_for(urls, tapes)
     ctx, dates = {}, {}

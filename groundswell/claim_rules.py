@@ -197,25 +197,11 @@ def quote_anchor(quote: str, window: str, full: str='', alt_pages=()) -> Tuple[s
 def _tokens(text: str) -> set:
     return {t for t in _norm(text).split() if len(t) > 2}
 
-def _same_claim(a: str, b: str) -> bool:
-    ta, tb = (_tokens(a), _tokens(b))
-    return bool(ta and tb) and len(ta & tb) / len(ta | tb) >= 0.7
-_SC2_NUM = re.compile('\\d[\\d,]*(?:\\.\\d+)?')
-
-def _claim_numbers(text: str) -> Set[str]:
-    """Numbers a claim states (digits and number words; month names are not numbers here), normalised as _nums."""
-    out = set()
-    for m in _SC2_NUM.findall(_fold(text)):
-        n = re.sub('\\.0+$', '', m.replace(',', '').rstrip('.'))
-        out.add(n.lstrip('0') or '0')
-    return out | {_NUM_WORDS[w] for w in re.findall('[a-z]+', str(text or '').lower()) if w in _NUM_WORDS}
-
 def _same_ledger_claim(a: str, b: str) -> bool:
-    """Ledger dedup."""
-    if not _same_claim(a, b):
-        return False
-    na, nb = (_claim_numbers(a), _claim_numbers(b))
-    return not (na and nb) or na <= nb or nb <= na
+    """Ledger dedup: the same sentence, case and spacing aside. Two claims that differ in any word are two claims: the
+    word may be "not", a day, or who announced it, and the claim seen first is not the one that says most."""
+    key = lambda t: ' '.join(str(t or '').split()).rstrip('.').casefold()
+    return bool(key(a)) and key(a) == key(b)
 
 def _host(url: str) -> str:
     return (urllib.parse.urlparse(str(url or '')).netloc or '').lower().removeprefix('www.')

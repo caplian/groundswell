@@ -202,17 +202,52 @@ def call_timeout(kind: str, max_tokens: int) -> float:
 SAMPLING = {"top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5, "chat_template_kwargs": {"enable_thinking": False}}
 
 
+NO_THINKING = {"reasoning_effort": "none"}     # a server that is not llama.cpp does not read chat_template_kwargs
+
+
+def not_llama(get) -> str:
+    """What a server that is not llama.cpp is: "ollama" (its /api/version answers), "other" (another server with the
+    same chat address: LM Studio and the like), or "" when neither answers. `get(path)` -> (status, JSON body or None)."""
+    code, body = get("/api/version")
+    if code == 200 and isinstance(body, dict) and "version" in body:
+        return "ollama"
+    return "other" if get("/v1/models")[0] == 200 else ""
+
+
+def server_kind(endpoint: str, timeout: float = 5.0, transport: Optional[httpx.BaseTransport] = None) -> str:
+    """What answers at the model address: "llama.cpp" (its /health gives a status), "ollama" or "other" (not_llama)."""
+    base = re.sub(r"/v1(/.*)?$", "", endpoint.rstrip("/"))
+    with httpx.Client(timeout=timeout, trust_env=False, transport=transport) as c:
+        def get(path):
+            try:
+                r = c.get(base + path)
+                return r.status_code, (r.json() if "json" in r.headers.get("content-type", "") else None)
+            except (httpx.HTTPError, ValueError):
+                return 0, None
+        code, body = get("/health")
+        if code in (200, 503) and isinstance(body, dict) and ("status" in body or "error" in body):
+            return "llama.cpp"
+        return not_llama(get) or "llama.cpp"
+
+
+def fixed_fields(kind: str) -> dict:
+    """The request fields that are the same in every request to a server of this kind."""
+    return dict(SAMPLING) if kind == "llama.cpp" else {**SAMPLING, **NO_THINKING}
+
+
 class LLMClient:
     """chat(kind, messages, schema=None, temperature=0.2, max_tokens=4096, timeout=call_timeout) -> reply text (the Model seam);
     call(...) -> Reply with finish_reason, usage and attempts."""
 
     def __init__(self, endpoint: str, model: str, *, context: Optional[int] = None, concurrency: int = 1,
                  store: Optional[CallStore] = None, transport: Optional[httpx.BaseTransport] = None,
-                 headers: Optional[dict] = None, sleep=time.sleep, progress=None, extra: Optional[dict] = None):
+                 headers: Optional[dict] = None, sleep=time.sleep, progress=None, extra: Optional[dict] = None,
+                 kind: str = "llama.cpp"):
         self.url = endpoint if endpoint.rstrip("/").endswith("/chat/completions") \
             else endpoint.rstrip("/") + "/v1/chat/completions"
         self.model, self.store, self.sleep, self.progress = model, store, sleep, progress
         self.extra = dict(extra or {})     # writer-only request fields, e.g. a reasoning switch
+        self.fixed = fixed_fields(kind)    # sent with every request: the server's kind decides how thinking is switched off
         self.context = context if context is not None else (server_context(self.url, model) or DEFAULT_CONTEXT)
         self.slots = threading.Semaphore(max(1, concurrency))
         self.http = httpx.Client(transport=transport, trust_env=False, headers=headers or {})
@@ -259,7 +294,7 @@ class LLMClient:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": kind, "schema": schema}}
         if kind in WRITER_KINDS:
             body.update(self.extra)
-        return {**SAMPLING, **body}, {k: v for k, v in body.items() if k != "messages"}
+        return {**getattr(self, "fixed", SAMPLING), **body}, {k: v for k, v in body.items() if k != "messages"}
 
     def _attempts(self, body: dict, timeout: float) -> Reply:
         limits = httpx.Timeout(connect=CONNECT_TIMEOUT, read=float(timeout), write=10.0, pool=5.0)

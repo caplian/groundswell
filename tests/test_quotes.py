@@ -82,3 +82,32 @@ def test_a_quote_is_words_where_the_report_is_shown_as_markdown():
 def test_the_page_says_first_that_a_program_wrote_it():
     page = quotes.page("# T\n\n*2026-01-01. A note.*\n\n## In short\n\nA sentence. [C1]\n", {"C1": {"quote": "q", "url": "https://example.org/a"}})
     assert page.index("<h1>T</h1>") < page.index("A program wrote this report and it can be wrong.") < page.index("A note.")
+
+
+def test_a_citation_shows_its_quote_where_it_stands_and_the_quote_leads_back():
+    page = quotes.page(REPORT, BY)
+    assert '<a class="c" id="at-C2-1" href="#C2">C2</a><span class="p">\u201cThe court fined Example Corp.\u201d<i>court.example</i></span>' in page
+    assert 'id="at-C2-3"' in page and 'id="at-C2-4"' not in page          # the opening, the timeline, the list of sources
+    assert 'back to the text: <a href="#at-C2-1">1</a> <a href="#at-C2-2">2</a> <a href="#at-C2-3">3</a>' in page
+    assert '<span class="p">\u201c&lt;script&gt;' in page and "<script" not in page     # the quote beside a citation is escaped too
+
+
+def test_the_address_of_a_quote_opens_the_page_at_its_first_words():
+    assert quotes.at_words("https://a.example/p", "\u201cThe well-known \u201cco-op\u201d bank, said it all, and more\u201d") == \
+        "https://a.example/p#:~:text=The%20well%2Dknown%20%E2%80%9Cco%2Dop%E2%80%9D%20bank%2C%20said%20it"
+    assert quotes.at_words("https://a.example/p#part", "The court fined Example Corp.") == "https://a.example/p#part"
+    assert quotes.at_words("https://a.example/p", "5 million") == "https://a.example/p"          # too few words to find a place by
+    page = quotes.page(REPORT, BY)
+    assert 'href="https://court.example/ruling?a=1&amp;b=2#:~:text=The%20court%20fined%20Example%20Corp."' in page
+
+
+def test_a_citation_in_a_heading_is_counted_with_the_others():
+    page = quotes.page("# What happened [C2]\n\n## The ruling [C2]\n\nThe court fined it. [C2]\n", BY)
+    assert [page.count(f'id="at-C2-{n}"') for n in (1, 2, 3, 4)] == [1, 1, 1, 0]
+    assert '<a href="#at-C2-3">3</a>' in page
+
+
+def test_the_report_page_carries_the_programs_mark_and_fetches_nothing_for_it():
+    page = quotes.page(REPORT, BY)
+    assert f'<link rel="icon" href="{quotes.ICON}">' in page and quotes.ICON.startswith("data:image/svg+xml;base64,")
+    assert "<script" not in page and " src=" not in page

@@ -7,25 +7,37 @@ The measured machine: Linux, two graphics cards with 12 GB of memory each (24 GB
 llama.cpp v1.2.0 (build 13368). **A single card with 24 GB: untested.**
 
 **Other systems.** The program runs on Linux. On Ubuntu 24.04 (Python 3.12) it installs by the commands below, its
-tests pass and `check` passes against the model server: measured; no investigation was run there. **Windows:** it does not run natively (it says so in one line); install
-it inside WSL2, where it is a Linux program: untested. The model server can stay on Windows if WSL2 can reach its
-address. **macOS:** untested.
+tests pass and `check` passes against the model server: measured; no investigation was run there. **Windows:** it starts as a Windows program,
+without WSL: the parts that were Linux's own (file locks, stopping an investigation from the page) have Windows forms,
+and the program's tests pass on Windows (Windows Server, Python 3.12: measured) and run there with every change. **No investigation has been run on Windows: untested.** The
+commands are the same, written `groundswell ...`; from a clone the program is `.venv\Scripts\groundswell`. llama.cpp
+publishes ready Windows builds of `llama-server`. **macOS:** untested.
 
 ## 1. The program
+In one line, with [pipx](https://pipx.pypa.io) or [uv](https://docs.astral.sh/uv/), which put the command `groundswell`
+on your path in an environment of its own:
+```
+pipx install git+https://github.com/caplian/groundswell
+```
+or `uv tool install git+https://github.com/caplian/groundswell`. Measured on Linux: the install from the repository
+address with pip and with uv, and the command it gives; no investigation was run from such an install.
+
+Or from a clone, to read the code, run the tests, or have the exact version of every package the measured runs used
+(`constraints.txt`):
 ```
 git clone https://github.com/caplian/groundswell.git
 cd groundswell
 python3 -m venv .venv
 .venv/bin/pip install -c constraints.txt -e .
 ```
-Python 3.12 or later (3.14 measured; on 3.12 and 3.13 the program's own tests pass, no investigation was run). `constraints.txt` holds the version of every package
-the measured runs used. The commands below are written `groundswell ...`; without activating the environment that is
+Python 3.12 or later (3.14 measured; on 3.12 and 3.13 the program's own tests pass, no investigation was run). The
+commands below are written `groundswell ...`; from a clone, without activating the environment, that is
 `.venv/bin/groundswell ...`.
 
 ## 2. The model server
-The program talks to **llama.cpp's `llama-server`** and to nothing else in this version: it asks for replies in a JSON
-schema and reads the server's `/props` and `/slots`. Ollama and LM Studio are recognised and refused with a line that
-says so.
+The measured server is **llama.cpp's `llama-server`**, and this section is about it. Ollama works too, and other
+servers with the same kind of address are tried with one long request before a run: [LINUX.md](LINUX.md) and
+[WINDOWS.md](WINDOWS.md) give those commands, and a smaller model for a card of 12 GB.
 
 **llama.cpp:** v1.2.0 (build 13368) or later, built for your cards. Measured: that version. Earlier ones: untested.
 See <https://github.com/ggml-org/llama.cpp> for how to build or download it.
@@ -54,10 +66,11 @@ llama-server -m Qwen3.8-27B-Q4_K_M.gguf --model-draft mtp-Qwen3.8-27B-Q4_0.gguf 
     --batch-size 1024 --ubatch-size 256 --checkpoint-min-step 1024 \
     --alias qwen3.8-27b --host 127.0.0.1 --port 8080
 ```
-- `--ctx-size 49152 --parallel 3 --kv-unified`: three requests at a time share 49,152 tokens. The program needs at
-  least 20,000 tokens for one request; its largest measured requests were under 12,000 tokens in the gathering and
-  about 18,000 in the writing, reply included. With less memory, lower `--parallel` first (the gathering gets slower, nothing else changes):
-  untested below three.
+- `--ctx-size 49152 --parallel 3 --kv-unified`: the measured setting. The program needs room for 20,000 tokens in one
+  request; its largest measured requests were under 12,000 tokens in the gathering and about 18,000 in the writing,
+  reply included. It sends one request at a time, so with less memory `--parallel 1 --ctx-size 24576` is enough and
+  changes nothing else (measured with that setting on 22 December 2026: the reading of saved pages with a smaller
+  file of the 27B fine-tune, and a whole investigation with Gemma 4 12B).
 - `--reasoning off`: the gathering was measured with the model's thinking off. The program also asks for this in every
   request, together with the sampling it was measured with (top-p 0.8, top-k 20, min-p 0, presence penalty 1.5), so
   those need not be set on the server.
@@ -77,6 +90,7 @@ The program needs one of these; the results on the front page were all measured 
 **An Exa key (measured).** Exa is a paid search service: make an account at <https://exa.ai>, create a key, and put it
 alone in a file only you can read:
 ```
+mkdir -p ~/.config
 printf '%s\n' 'YOUR-KEY' > ~/.config/exa-key
 chmod 600 ~/.config/exa-key
 ```
@@ -107,7 +121,7 @@ groundswell ui
 It prints an address: open it in your browser. The address works once and lets that browser in for a week, or until
 the command is stopped; start the command again for a new one. Write the question, press *Investigate*, and leave it:
 the page shows how far the gathering is, and then the report. Investigations are kept in the folder `investigations/`
-where the command was started. Closing the terminal does not stop a running investigation.
+where the command was started. On Linux, closing the terminal does not stop a running investigation; on Windows it does.
 
 On a machine without a screen, the page stays on that machine's own address: reach it from yours with
 `ssh -L 8600:127.0.0.1:8600 THAT-MACHINE` and open the printed address in your browser.
@@ -131,7 +145,7 @@ the server again and do the same (on the page: *Write the report again*); only w
 
 **What it writes on your disk.** The folder of each investigation (pages read, claims, replies, the report);
 `~/.config/groundswell/config.toml` (the settings `check` saved); `~/.local/share/groundswell/paid-search.jsonl`
-(what the paid search cost and answered). Nothing else. To remove the program, delete those and the cloned folder.
+(what the paid search cost and answered). Nothing else. To remove the program, delete those, and run `pipx uninstall groundswell` (or delete the cloned folder).
 
 ## 6. Reading a report
 - A program wrote the report and it can be wrong: `report.html` says so under its title, and the section **Quotes**

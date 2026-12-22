@@ -7,13 +7,17 @@ client's status (read, never changed) and one probe search, which the record cou
 never probed (it costs money): whether its key is set is recorded."""
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
+import time
 from typing import Callable, Dict, List, Optional
 from urllib.parse import urlencode, urlparse
 
 import httpx
+
+from .llm import not_llama
 
 MIN_FREE_MIB = 1500
 MIN_ROOM = 20000          # tokens a request needs: the largest seen was about 18,000 with its reply
@@ -49,7 +53,7 @@ def model_port(endpoint: str, model: str, http: httpx.Client) -> Optional[int]:
     return urlparse(endpoint).port or 80
 
 
-def model_checks(endpoint: str, http: httpx.Client, model: str = "") -> List[dict]:
+def model_checks(endpoint: str, http: httpx.Client, model: str = "", tried: Optional[dict] = None) -> List[dict]:
     """A router server answers /props, /slots and /metrics for one of its models when asked with ?model=NAME."""
     base = _base(endpoint)
     out = []
@@ -61,9 +65,12 @@ def model_checks(endpoint: str, http: httpx.Client, model: str = "") -> List[dic
     try:
         code, body = get("/health")
         ok = code == 200 and isinstance(body, dict) and body.get("status") == "ok"
-        out.append(check("model_health", ok, body if ok or code == 503 else {"answered": code, "server": other_server(base, http)}, True))
+        kind = "" if ok or code == 503 else other_server(base, http)
+        if kind:                                    # not a llama.cpp server: it has none of the pages below, so it is tried
+            return compatible_checks(base, http, model, kind, tried)
+        out.append(check("model_health", ok, body if ok or code == 503 else {"answered": code, "server": kind}, True))
         if not ok and code != 503:
-            return out                              # not a llama.cpp server: its other pages mean nothing here
+            return out
     except (httpx.HTTPError, ValueError) as e:
         out.append(check("model_health", False, f"{type(e).__name__}: {e}"[:200], True))
         return out                                  # nothing else answers without the server
@@ -98,15 +105,93 @@ def model_checks(endpoint: str, http: httpx.Client, model: str = "") -> List[dic
     return out
 
 
+TRY_SENTENCE = "The harbour is owned by the town. "       # about 8 tokens
+TRY_TIMES = 2500                                          # about 20,000 tokens: the room a request of a run needs (MIN_ROOM)
+TRY_WORDS = ("amber", "quartz", "willow", "copper", "lantern")     # before the text, at each quarter of it, and after it
+SCHEMA_WORDS = {"type": "object", "properties": {"words": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": len(TRY_WORDS)}},
+                "required": ["words"], "additionalProperties": False}
+
+
+def _ask_words(base: str, http: httpx.Client, model: str, words, filler: int, timeout: float):
+    """One request in the form every request of a run has: code words through a text, to be given back in a JSON
+    schema, thinking off. -> (status, the words given back or None, the reply's text, tokens the server read, thinking seen)."""
+    part = TRY_SENTENCE * (filler // max(1, len(words) - 1))
+    text = part.join(f"\nCode word {k} is {w}.\n" for k, w in enumerate(words, 1))
+    prompt = text + f'\nAnswer in JSON only: {{"words": [the {len(words)} code words, in order]}}.'
+    r = http.post(base + "/v1/chat/completions", timeout=timeout, json={
+        "model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0, "max_tokens": 200, "reasoning_effort": "none",
+        "response_format": {"type": "json_schema", "json_schema": {"name": "x", "schema": SCHEMA_WORDS, "strict": True}}})
+    if r.status_code != 200:
+        return r.status_code, None, "", None, False
+    d = r.json()
+    msg = ((d.get("choices") or [{}])[0].get("message") or {})
+    try:
+        got = json.loads(msg.get("content") or "").get("words")
+    except (ValueError, AttributeError):
+        got = None
+    return 200, got if isinstance(got, list) else None, (msg.get("content") or "")[:120], (d.get("usage") or {}).get("prompt_tokens"), \
+        bool(msg.get("reasoning_content") or msg.get("reasoning"))
+
+
+def compatible_checks(base: str, http: httpx.Client, model: str, kind: str, tried: Optional[dict] = None) -> List[dict]:
+    """Ollama, LM Studio and other servers with the same chat address. They have no page that says what a request may
+    hold, and some cut a long request without saying so. Ollama says what context the model is loaded with once it is
+    loaded: a short request loads it, and that number decides. Any other server is tried with one request as long as
+    a run needs room for, with code words through it that must all come back. `tried`: the caller's own dict, so that
+    a command that runs its checks twice tries the server once."""
+    key = (base, model, kind)
+    if tried is not None and key in tried:
+        return [dict(c) for c in tried[key]]
+    out, t = [check("model_health", True, {"status": "ok", "server": kind}, True)], time.time()
+    try:
+        code, got, text, read, thought = _ask_words(base, http, model, TRY_WORDS[:1], 0, 600)
+        n_ctx = loaded_context(base, http, model, kind) if code == 200 else None
+        long = code == 200 and n_ctx is None                 # nothing says the context: only a long request shows it
+        if long:
+            code, got, text, read, thought = _ask_words(base, http, model, TRY_WORDS, TRY_TIMES, 600)
+    except httpx.TimeoutException:
+        return out + [check("model_props", False, {"slow": 600, "server": kind}, True)]
+    except (httpx.HTTPError, ValueError) as e:
+        return out + [check("model_props", False, {"error": f"{type(e).__name__}: {e}"[:200], "server": kind}, True)]
+    if code != 200:                             # most often a model the server does not have: it lists the ones it has
+        return out + [check("model_props", False, {"answered": code, "models": served(base, http), "server": kind}, True)]
+    want = list(TRY_WORDS if long else TRY_WORDS[:1])
+    cut = (isinstance(read, int) and read < TRY_TIMES * 6) if long else n_ctx < MIN_ROOM
+    value = {"server": kind, "n_ctx": n_ctx, "tried": (read or f"about {TRY_TIMES * 8}") if long else None, "secs": round(time.time() - t, 1)}
+    out.append(check("model_props", True, value, True))
+    out.append(check("model_form", got is not None, text, True))
+    out.append(check("model_room", not cut, {"server": kind, "sent": f"about {TRY_TIMES * 8}" if long else None, "read": read if long else None, "n_ctx": n_ctx}, True))
+    if got is not None and not cut:             # a whole request whose code words do not all come back
+        out.append(check("model_recall", got == want, {"asked": len(want), "given": got[:len(TRY_WORDS)], "long": long}, True))
+    out.append(check("model_thinking_off", not thought, thought, False))
+    if tried is not None and all(c["ok"] for c in out if c["hard"]):
+        tried[key] = [dict(c) for c in out]
+    return out
+
+
+def loaded_context(base: str, http: httpx.Client, model: str, kind: str) -> Optional[int]:
+    """The context the model is loaded with, where the server says it (Ollama: /api/ps)."""
+    if kind != "ollama":
+        return None
+    try:
+        for m in http.get(base + "/api/ps", timeout=5).json().get("models") or []:
+            if model in (m.get("name"), m.get("model"), str(m.get("name", "")).removesuffix(":latest")):
+                n = m.get("context_length")
+                return n if isinstance(n, int) and n > 0 else None
+    except (httpx.HTTPError, ValueError, AttributeError):
+        pass
+    return None
+
+
 def other_server(base: str, http: httpx.Client) -> str:
-    """What answers at an address that is not a llama.cpp server: "ollama", "openai-compatible", or "" when unknown."""
-    for path, name in (("/api/tags", "ollama"), ("/v1/models", "openai-compatible")):
+    """What answers at an address that is not a llama.cpp server: "ollama", "other", or "" when unknown (llm.not_llama)."""
+    def get(path):
         try:
-            if http.get(base + path, timeout=5).status_code == 200:
-                return name
-        except httpx.HTTPError:
-            pass
-    return ""
+            r = http.get(base + path, timeout=5)
+            return r.status_code, (r.json() if "json" in r.headers.get("content-type", "") else None)
+        except (httpx.HTTPError, ValueError):
+            return 0, None
+    return not_llama(get)
 
 
 def served(base: str, http: httpx.Client) -> List[str]:
@@ -181,13 +266,16 @@ def server_props(endpoint: str, model: str = "", http: Optional[httpx.Client] = 
 
 def run_checks(endpoint: str, *, model: str = "", held_by_run: bool, try_lock: Callable[[], str], web: bool, searcher=None,
                reserve_key_set: bool = False, allow_long_uptime: bool = False, this_machine: bool = True,
-               http: Optional[httpx.Client] = None, run: Callable[[List[str]], str] = _run) -> dict:
+               http: Optional[httpx.Client] = None, run: Callable[[List[str]], str] = _run, tried: Optional[dict] = None) -> dict:
     """{ok, checks}: ok when every hard check passed. `this_machine` False: the model server may be on another machine or
     another kind of GPU, so the checks that read this one (GPU memory, the server's uptime, the GPU lock) only warn."""
     http = http or httpx.Client(trust_env=False)
     port = model_port(endpoint, model, http) if model else (urlparse(endpoint).port or 80)
     local = [vram_check(run), uptime_check(port, run, allow_long_uptime), lock_check(held_by_run, try_lock)]
-    checks = model_checks(endpoint, http, model) + (local if this_machine else [{**c, "hard": False} for c in local])
+    served_by = model_checks(endpoint, http, model, tried)
+    if any(c["name"] == "model_health" and isinstance(c["value"], dict) and c["value"].get("server") for c in served_by):
+        local = [{**c, "hard": c["hard"] and c["name"] != "model_uptime_s"} for c in local]
+    checks = served_by + (local if this_machine else [{**c, "hard": False} for c in local])
     if web:
         checks += web_checks(run, searcher, reserve_key_set, this_machine)
     return {"ok": all(c["ok"] for c in checks if c["hard"]), "checks": checks}
@@ -202,19 +290,37 @@ def advice(result: dict, endpoint: str, model: str = "", searx: str = "") -> Lis
         v = by["model_health"]["value"]
         if isinstance(v, dict) and "answered" not in v:
             out.append(f"the model server at {endpoint} is not ready (it may still be loading its model): wait and try again.")
-        elif isinstance(v, dict) and v.get("server") == "ollama":
-            out.append(f"{endpoint} is an Ollama server: this version works with llama.cpp only. Start llama-server and give its address with --model.")
         elif isinstance(v, dict):
-            out.append(f"{endpoint} answers, but not as a llama.cpp server (LM Studio, vLLM and others are not supported in this version). "
-                       "Start llama-server and give its address with --model.")
+            out.append(f"{endpoint} answers, but not as a model server this program knows (llama.cpp, Ollama, or one with the same /v1 address such as LM Studio): "
+                       "give the server's address with --model.")
         else:
             out.append(f"the model server does not answer at {endpoint}: start llama-server, or give its address with --model.")
-    if failed("model_props"):
+    if failed("model_props") and isinstance(by["model_props"]["value"], dict) and "slow" in by["model_props"]["value"]:
+        out.append(f"the model server at {endpoint} took over {by['model_props']['value']['slow'] // 60} minutes for one request: too slow for this program, "
+                   "which makes about a hundred requests in an investigation. See that the model is on the graphics card, or use a smaller model.")
+    elif failed("model_props") and isinstance(by["model_props"]["value"], dict) and "error" in by["model_props"]["value"]:
+        out.append(f"the model server at {endpoint} did not answer a request ({by['model_props']['value']['error']}): see that the model loads and try again.")
+    elif failed("model_props"):
         v = by["model_props"]["value"]
         names = ", ".join(str(m) for m in v.get("models") or []) if isinstance(v, dict) else ""
         out.append(f"the server has no model named {model!r}" + (f"; it has: {names}. Give one of them with --model-name." if names else
                    ": give the name it serves with --model-name."))
-    if failed("model_room"):
+    if failed("model_recall"):
+        v = by["model_recall"]["value"]
+        out.append("the model did not give back the code word of a short request: it does not follow this program's requests." if not v.get("long") else
+                   f"the model gave back {v.get('given')} for the {v.get('asked')} code words placed through a long request: either the server drops part of a long "
+                   "request (load the model with a context of 24576 tokens or more) or the model is too small for this program.")
+    if failed("model_form"):
+        out.append("the model server did not answer in the JSON form asked for (response_format with a JSON schema): this program needs a server and a model that keep to it.")
+    if failed("model_room") and isinstance(by["model_room"]["value"], dict):
+        v = by["model_room"]["value"]
+        if v.get("server") == "ollama" and v.get("n_ctx"):
+            out.append(f"Ollama has the model loaded with {v['n_ctx']} tokens for a request and this program needs {MIN_ROOM}; Ollama cuts a longer request "
+                       "without saying so. To fix it, start Ollama with a larger context, for example OLLAMA_CONTEXT_LENGTH=24576 ollama serve, and try again.")
+        else:
+            out.append(f"the model server cuts long requests: it read {v.get('read')} tokens of a request of {v.get('sent')}, and this program needs {MIN_ROOM}. "
+                       "To fix it, load the model with a context of 24576 tokens or more (in LM Studio that is the context length in the model's load settings) and try again.")
+    elif failed("model_room"):
         out.append(f"the server gives a request {by['model_room']['value']} tokens and this program needs {MIN_ROOM}: start llama-server with a larger "
                    "--ctx-size (tested: --ctx-size 49152 --parallel 3 --kv-unified, three requests sharing 49152).")
     if failed("search_probe") and by["search_probe"]["hard"]:

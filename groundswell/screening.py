@@ -252,7 +252,7 @@ def load(paths: Union[str, Iterable[str]]) -> ScreeningList:
     entries: Dict[str, Entry] = {}
     csv.field_size_limit(1 << 26)
     for path in paths:
-        prov = json.load(open(os.path.join(path, 'provenance.json')))
+        prov = json.load(open(os.path.join(path, 'provenance.json'), encoding='utf-8'))
         ds = prov.get('dataset') or os.path.basename(os.path.dirname(path))
         provs[ds] = prov
         with open(os.path.join(path, 'targets.simple.csv'), newline='', encoding='utf-8') as fh:

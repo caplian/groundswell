@@ -186,3 +186,17 @@ def test_every_request_carries_the_tested_server_settings_and_the_key_of_a_saved
                                                                   "response_format": body["response_format"]})
     writer = llm.LLMClient("http://model.test", "m", context=65536, extra={"chat_template_kwargs": {"enable_thinking": True}})
     assert writer.request("section", msgs, None, 0.2, 100)[0]["chat_template_kwargs"] == {"enable_thinking": True}   # a field the caller sets wins
+
+
+def test_a_server_that_is_not_llama_cpp_is_told_its_own_way_not_to_think():
+    def answers(pages):
+        return httpx.MockTransport(lambda req: httpx.Response(200, json=pages[req.url.path]) if req.url.path in pages else httpx.Response(404))
+    assert llm.server_kind("http://h:1", transport=answers({"/health": {"status": "ok"}})) == "llama.cpp"
+    assert llm.server_kind("http://h:1/v1", transport=answers({"/api/version": {"version": "0.40"}, "/v1/models": {"data": []}})) == "ollama"
+    assert llm.server_kind("http://h:1/v1/chat/completions", transport=answers({"/v1/models": {"data": []}})) == "other"
+    assert llm.server_kind("http://h:1", transport=answers({})) == "llama.cpp"
+    body = lambda kind: llm.LLMClient("http://h:1", "m", context=1000, kind=kind).request("extract", [{"role": "user", "content": "x"}], None, 0.2, 10)
+    assert "reasoning_effort" not in body("llama.cpp")[0]
+    for kind in ("ollama", "other"):
+        sent, params = body(kind)
+        assert sent["reasoning_effort"] == "none" and "reasoning_effort" not in params and {k: sent[k] for k in llm.SAMPLING} == llm.SAMPLING

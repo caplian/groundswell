@@ -4,6 +4,8 @@ import datetime
 import json
 import re
 
+import httpx
+
 from groundswell import __main__ as cli
 from groundswell import story, story_context, story_fields
 
@@ -161,3 +163,18 @@ def test_a_site_written_by_a_model_is_never_a_source(tmp_path):
     g["ledger"][0]["url"] = "https://grokipedia.com/page/Acme"
     (tmp_path / "gather.json").write_text(json.dumps(g), encoding="utf-8")
     assert "C1" not in story.Facts(str(tmp_path), DAY).by and "C2" in story.Facts(str(tmp_path), DAY).by
+
+
+def test_the_writers_request_to_llama_cpp_is_the_measured_one_and_another_server_gets_one_field_more(monkeypatch, tmp_path):
+    sent = []
+    def post(url, **kw):
+        sent.append(kw["json"])
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"a": 1}'}}]}, request=httpx.Request("POST", url))
+    monkeypatch.setattr(story.httpx, "post", post)
+    monkeypatch.setattr(story, "URL", "http://h:1/v1/chat/completions"); monkeypatch.setattr(story, "MODEL", "m")
+    assert story.MORE == 12                                    # the facts the second look may add: not a request field
+    story.Model(str(tmp_path)).ask("x", "p", a={"type": "integer"})
+    monkeypatch.setattr(story, "TO_SERVER", {"reasoning_effort": "none"})
+    story.Model(str(tmp_path / "..")).ask("x", "another", a={"type": "integer"})
+    assert sorted(sent[0]) == ["chat_template_kwargs", "max_tokens", "messages", "min_p", "model", "presence_penalty", "response_format", "temperature", "top_k", "top_p"]
+    assert set(sent[1]) - set(sent[0]) == {"reasoning_effort"} and {k: v for k, v in sent[1].items() if k in sent[0] and k != "messages"} == {k: v for k, v in sent[0].items() if k != "messages"}

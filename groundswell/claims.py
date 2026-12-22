@@ -23,7 +23,6 @@ from groundswell import foreign_terms as F
 SAMPLE_LIMITS = {"anchor": 50, "extended": 50, "gap_forms": 50, "unsupported": 400, "foreign_kept": 200}
 
 MAX_CLAIMS_PER_PAGE = 8
-QUOTE_MAX = 400
 
 
 def unknown_language(quote: str) -> bool:
@@ -104,19 +103,16 @@ def extract_page(data, url: str, title: str, item: int, content: str, page: Page
             out.sample("unsupported", {"url": url, "claim": text[:200], "missing": gap[:8], "quote": quote[:400],
                                        "title": str(page_title)[:120], "subject": subject[:80], "date": date[:40]})
             continue
-        if len(quote) <= QUOTE_MAX:           # the stored quote holds the clause
-            longer = R.keep_but_clause(text, quote)
-            if longer and not gap_of(longer, quote):
-                text = longer
-                out.bump("kept_but")
-        hedge_status = ""
-        if len(quote) <= QUOTE_MAX:           # after the but-clause: both may add to one claim
-            hedged, hedge_status = R.keep_hedge_clause(text, quote)
-            if hedged and not gap_of(hedged, quote):
-                text = hedged
-                out.bump("kept_hedge")
-            else:
-                hedge_status = ""
+        longer = R.keep_but_clause(text, quote)
+        if longer and not gap_of(longer, quote):
+            text = longer
+            out.bump("kept_but")
+        hedged, hedge_status = R.keep_hedge_clause(text, quote)      # after the but-clause: both may add to one claim
+        if hedged and not gap_of(hedged, quote):
+            text = hedged
+            out.bump("kept_hedge")
+        else:
+            hedge_status = ""
         status = str(raw.get("status") or "reported").lower().strip()
         if hedge_status == "alleged" and status in ("documented", "reported"):
             status = "alleged"
@@ -126,15 +122,14 @@ def extract_page(data, url: str, title: str, item: int, content: str, page: Page
         if fixed != text:
             out.bump("terms_fixed")
             text = fixed
-        stored_quote = quote if len(quote) <= QUOTE_MAX else quote[:QUOTE_MAX].rsplit(" ", 1)[0]
         originator = str(raw.get("originator") or "")[:80]
         if not originator:
             originator = R.originator_from_text(page.content if path == "exact" else anchored_text, quote)[:80]
-        c = Claim(id="", subq=item, claim=text, subject=subject, quote=stored_quote, url=url, title=page_title,
+        c = Claim(id="", subq=item, claim=text, subject=subject, quote=quote, url=url, title=page_title,
                   tier=tier, status=status if status in R._STATUSES else "reported",
                   attribution=R.clean_attribution(attribution, anchored_text)[:120], date=date[:20],
                   originator=originator, origins=[R._origin_key(originator, url)], repeats=1, corroborated_by=1,
-                  also=[], found_at=0.0, date_note=R.page_year_note(date[:20], stored_quote, page_title, url,
+                  also=[], found_at=0.0, date_note=R.page_year_note(date[:20], quote, page_title, url,
                                                                     page.content))
         asked = str(raw.get("question", "")).strip()
         if asked.isdigit():                   # an official record is read for all of the run's questions

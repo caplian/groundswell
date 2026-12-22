@@ -89,7 +89,7 @@ def load_run(path: str) -> Run:
     m = RUN_NAME.match(os.path.basename(path))
     if not m:
         raise ValueError(f"not a run file name: {path}")
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         d = json.load(fh)
     named = {"query", "result", "ledger", "stats", "pages", "screening"}
     return Run(number=int(m.group(1)), path=path, query=d["query"], report=d.get("result", ""),
@@ -115,8 +115,8 @@ def tape_indexes(logs: str) -> List[str]:
 
 def load_tape(index_path: str, logs: str) -> Iterator[TapeEntry]:
     folder = os.path.dirname(index_path)
-    rel = os.path.relpath(folder, logs)
-    with open(index_path) as fh:
+    rel = os.path.relpath(folder, logs).replace(os.sep, "/")         # a tape's name is the same on every system
+    with open(index_path, encoding="utf-8") as fh:
         for n, line in enumerate(fh, 1):
             if not line.strip():
                 continue
@@ -144,7 +144,7 @@ def run_day(run: Run):
 
 def load_rewrite(path: str, source: Run) -> Run:
     """A rewrite of a saved run, checked against its source run: same query, same claim ids."""
-    with open(path) as fh:
+    with open(path, encoding="utf-8") as fh:
         d = json.load(fh)
     if d.get("query") != source.query:
         raise ValueError(f"{path}: query differs from the source run {source.path}")

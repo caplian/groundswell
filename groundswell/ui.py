@@ -23,7 +23,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable, Dict, List, Optional
 from urllib.parse import parse_qs, urlsplit
 
-from groundswell import watch
+from groundswell.quotes import ICON
+from groundswell import portable, watch
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}")
 HEADERS = {"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
@@ -83,8 +84,7 @@ class Runs:
         try:
             with open(os.path.join(self.root, name + ".pid"), encoding="ascii") as fh:
                 pid = int(fh.read())
-            with open(f"/proc/{pid}/cmdline", "rb") as fh:
-                return os.path.join(self.root, name).encode() in fh.read().split(b"\0")
+            return portable.still_runs(pid, os.path.join(self.root, name))
         except (OSError, ValueError):
             return False
 
@@ -149,7 +149,7 @@ class Runs:
         # its own session: closing the page does not stop a run that took half an hour and paid for its searches
         with open(os.path.join(self.root, name + ".log"), "ab") as log:
             self.child = self.spawn([sys.executable, "-u", "-m", "groundswell", "report", "--out", os.path.join(self.root, name), *self.options, "--", question],
-                                    stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+                                    stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, **portable.detached())
         self.child_name = name
         with open(os.path.join(self.root, name + ".pid"), "w", encoding="ascii") as fh:
             fh.write(str(getattr(self.child, "pid", 0)))
@@ -160,7 +160,7 @@ class Runs:
         try:
             if name and self.alive(name):
                 with open(os.path.join(self.root, name + ".pid"), encoding="ascii") as fh:
-                    os.kill(int(fh.read()), signal.SIGINT)
+                    portable.interrupt(int(fh.read()))
         except (OSError, ValueError):
             pass
 
@@ -175,6 +175,7 @@ class Runs:
 
 def _page(title: str, body: str, refresh: int = 0) -> bytes:
     return ("<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n"
+            + f"<link rel=\"icon\" href=\"{ICON}\">\n"
             + (f"<meta http-equiv=\"refresh\" content=\"{refresh}\">\n" if refresh else "")
             + f"<title>{html.escape(title)}</title>\n<style>{STYLE}</style>\n</head>\n<body>\n<main>\n{body}\n</main>\n</body>\n</html>\n").encode("utf-8")
 
@@ -188,7 +189,7 @@ def index(runs: Runs) -> bytes:
     top = (f'<div class="now">An investigation is running: <a href="/run/{e(busy)}">{e(runs.question(busy))}</a>. One runs at a time.</div>' if busy else
            '<form method="post" action="/start"><textarea name="question" maxlength="600" required placeholder="What should be investigated? '
            'For example: Investigate the collapse of Wirecard and what happened to its executives"></textarea>'
-           '<button>Investigate</button> <span class="small">about 35 minutes</span></form>')
+           '<button>Investigate</button> <span class="small">15 to 40 minutes</span></form>')
     words = {"running": "running", "report": "report", "gathered": "gathered, not written", "stopped": "stopped", "refused": "did not start"}
     rows = "".join(f'<li><a href="/run/{e(n)}">{e(runs.question(n))}</a><div class="small">{e(when(n))} · {words[runs.state(n)]}'
                    f'{", parts may be missing" if runs.state(n) == "report" and runs.lacking(n) else ""}</div></li>' for n in runs.names())

@@ -11,7 +11,7 @@ def test_saved_settings_come_back_and_an_option_given_comes_first(tmp_path, monk
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     assert settings.load() == {}
     p = settings.save({"model": "http://127.0.0.1:8080", "model_name": 'a "quoted" name', "exa_key_file": "/k/file", "searx": "", "other": "x"})
-    assert p == str(tmp_path / "groundswell" / "config.toml") and oct(os.stat(p).st_mode & 0o777) == "0o600"
+    assert p == str(tmp_path / "groundswell" / "config.toml") and (os.name != "posix" or oct(os.stat(p).st_mode & 0o777) == "0o600")
     assert settings.load() == {"model": "http://127.0.0.1:8080", "model_name": 'a "quoted" name', "exa_key_file": "/k/file"}
     a = argparse.Namespace(model="http://other:1", model_name="", searx="", exa_key_file="", engines="")
     assert settings.fill(a) == [] and a.model == "http://other:1" and a.model_name == 'a "quoted" name' and a.exa_key_file == "/k/file"
@@ -36,6 +36,9 @@ def test_report_does_not_start_without_a_search(tmp_path, monkeypatch, capsys):
 def test_a_key_file_others_can_read_is_seen(tmp_path):
     f = tmp_path / "key"
     f.write_text("k")
+    if os.name != "posix":                  # who may read a file is not in its mode there
+        assert not settings.read_by_others(str(f))
+        return
     os.chmod(f, 0o644)
     assert settings.read_by_others(str(f))
     os.chmod(f, 0o600)

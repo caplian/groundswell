@@ -5,10 +5,11 @@ month's spending is known before the next call, across runs. Queries can name pe
 from __future__ import annotations
 
 import datetime
-import fcntl
 import json
 import os
 from typing import List, Optional
+
+from groundswell import portable
 
 
 def _now() -> datetime.datetime:
@@ -56,7 +57,7 @@ class PaidStore:
 
     def put(self, body: dict, results: Optional[List[dict]], cost: float) -> None:
         with self._append() as fh:
-            fcntl.flock(fh, fcntl.LOCK_EX)
+            portable.lock(fh)
             if os.path.getsize(self.path):
                 with open(self.path, "rb") as back:            # a torn last line must not swallow this one
                     back.seek(-1, os.SEEK_END)

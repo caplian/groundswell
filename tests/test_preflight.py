@@ -1,6 +1,9 @@
 """The checks before a run, on a scripted model server and scripted commands (nothing is run or changed)."""
 import subprocess
 
+import json
+import re
+
 import httpx
 
 from groundswell import preflight as pf
@@ -166,10 +169,11 @@ def test_each_failure_that_stops_a_run_says_what_to_do():
                                                            http=http, run=commands()), URL, model)
     assert lines(server()) == []
     assert "does not answer" in lines(client(refuse))[0]
-    ollama = client(lambda req: httpx.Response(200, json={"models": []}) if req.url.path == "/api/tags" else httpx.Response(404))
-    assert "Ollama" in lines(ollama)[0] and "llama.cpp only" in lines(ollama)[0]
-    other = client(lambda req: httpx.Response(200, json={"data": []}) if req.url.path == "/v1/models" else httpx.Response(404))
-    assert "not as a llama.cpp server" in lines(other)[0]
+    ollama = client(lambda req: httpx.Response(200, json={"version": "0.40"}) if req.url.path == "/api/version" else
+                    httpx.Response(200, json={"data": [{"id": "qwen:27b"}]}) if req.url.path == "/v1/models" else httpx.Response(404))
+    assert "no model named 'm'" in lines(ollama, "m")[0] and "qwen:27b" in lines(ollama, "m")[0]
+    unknown = client(lambda req: httpx.Response(404))
+    assert "not as a model server this program knows" in lines(unknown)[0]
     assert "not ready" in lines(server(health="loading model"))[0]
     def router(req):
         if req.url.path == "/health":
@@ -183,3 +187,71 @@ def test_each_failure_that_stops_a_run_says_what_to_do():
             return httpx.Response(200, json={"model_path": "/m.gguf", "default_generation_settings": {"n_ctx": 8192}})
         return server()._transport.handler(req)
     assert "8192 tokens" in lines(client(small))[0] and "--ctx-size" in lines(client(small))[0]
+
+
+def other(kind, loaded=32768, read=20100, words=None, content=None, thinking="", slow=False, counts=None):
+    """A server that is not llama.cpp: it answers the chat address and its own listing, and none of llama.cpp's pages.
+    It gives back the code words it was sent, unless `words` says which."""
+    def answer(req):
+        if req.url.path == "/api/version" and kind == "ollama":
+            return httpx.Response(200, json={"version": "0.40"})
+        if req.url.path == "/v1/models":
+            return httpx.Response(200, json={"data": [{"id": "m"}]})
+        if req.url.path == "/api/ps" and kind == "ollama" and loaded:
+            return httpx.Response(200, json={"models": [{"name": "m:latest", "context_length": loaded}]})
+        if req.url.path == "/v1/chat/completions":
+            if slow:
+                raise httpx.ReadTimeout("too long")
+            sent = json.loads(req.content)
+            assert sent["reasoning_effort"] == "none" and sent["response_format"]["type"] == "json_schema"
+            asked = re.findall(r"Code word \d is (\w+)\.", sent["messages"][0]["content"])
+            if counts is not None:
+                counts.append(len(asked))
+            text = content if content is not None else json.dumps({"words": asked if words is None else words})
+            return httpx.Response(200, json={"choices": [{"message": {"content": text, "reasoning_content": thinking}}],
+                                             "usage": {"prompt_tokens": read if len(asked) > 1 else 30}})
+        return httpx.Response(404)
+    return httpx.Client(transport=httpx.MockTransport(answer))
+
+
+def tried(http, **kw):
+    out = pf.run_checks(URL, model="m", held_by_run=True, try_lock=lambda: "", web=False, this_machine=False, http=http, run=commands(), **kw)
+    return out, pf.advice(out, URL, "m")
+
+
+def test_ollama_is_asked_what_context_the_model_is_loaded_with():
+    counts = []
+    out, lines = tried(other("ollama", counts=counts))
+    assert out["ok"] and lines == [] and by(out)["model_props"]["value"]["n_ctx"] == 32768 and counts == [1]       # one short request, no long one
+    out, lines = tried(other("ollama", loaded=4096))               # Ollama's default: it would cut a run's requests and say nothing
+    assert not out["ok"] and "OLLAMA_CONTEXT_LENGTH" in lines[0] and "loaded with 4096" in lines[0]
+    out, lines = tried(other("ollama", loaded=18432))
+    assert not out["ok"] and "18432" in lines[0]
+    counts = []
+    out, lines = tried(other("ollama", loaded=0, counts=counts))   # an Ollama that does not say: tried as any other server
+    assert out["ok"] and counts == [1, 5]
+
+
+def test_another_server_is_tried_with_one_long_request_whose_code_words_must_all_come_back():
+    out, lines = tried(other("other"))
+    assert out["ok"] and lines == [] and by(out)["model_props"]["value"]["server"] == "other" and by(out)["model_props"]["value"]["tried"] == 20100
+    out, lines = tried(other("other", read=2050, words=["lantern"]))                  # cut from the front, and the count shows it
+    assert not out["ok"] and "read 2050 tokens" in lines[0] and "load settings" in lines[0]
+    out, lines = tried(other("other", words=["amber", "lantern"]))                    # cut in the middle by a server that counts what was sent
+    assert not out["ok"] and "code words placed through a long request" in lines[0]
+    out, lines = tried(other("other", content="Sure! The words are amber and quartz."))
+    assert not out["ok"] and "JSON form" in lines[0]
+    out, lines = tried(other("other", slow=True))
+    assert not out["ok"] and "too slow" in lines[0]
+    out, lines = tried(other("other", thinking="Let me see."))                        # recorded, and no reason to refuse
+    assert out["ok"] and by(out)["model_thinking_off"]["ok"] is False
+
+
+def test_a_command_that_runs_its_checks_twice_tries_the_server_once():
+    counts, seen = [], {}
+    http = other("other", counts=counts)
+    assert tried(http, tried=seen)[0]["ok"] and tried(http, tried=seen)[0]["ok"] and counts == [1, 5]
+    counts.clear()
+    bad = other("other", words=["amber"], counts=counts)             # a failure is not kept: the next try asks again
+    seen = {}
+    assert not tried(bad, tried=seen)[0]["ok"] and not tried(bad, tried=seen)[0]["ok"] and counts == [1, 5, 1, 5]
