@@ -8,7 +8,7 @@ from urllib.parse import quote_plus
 
 import pytest
 
-from investigator import ui
+from groundswell import ui
 
 
 class Child:
@@ -57,7 +57,7 @@ def test_the_printed_address_lets_one_browser_in_once(page):
     code = page.address.split("code=")[1]
     status, headers, _ = ask(page, "GET", "/?code=" + code, cookie=False)
     assert status == 303 and headers["Location"] == "/"
-    assert headers["Set-Cookie"] == f"investigator{page.port}={page.session}; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800"
+    assert headers["Set-Cookie"] == f"groundswell{page.port}={page.session}; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800"
     assert ask(page, "GET", "/?code=" + code, cookie=False)[0] == 403          # used twice
     assert ask(page, "GET", "/?code=wrong", cookie=False)[0] == 403
     assert ask(page, "GET", "/")[0] == 200
@@ -88,7 +88,7 @@ def test_the_question_goes_to_the_command_as_one_argument_never_through_a_shell(
     assert ask(page, "POST", "/start", "question=" + quote_plus(hostile), **origin(page))[0] == 303
     child = page.started[0]
     assert isinstance(child.argv, list) and child.argv[-2:] == ["--", hostile]
-    assert child.argv[1:5] == ["-u", "-m", "investigator", "report"] and "shell" not in child.kw
+    assert child.argv[1:5] == ["-u", "-m", "groundswell", "report"] and "shell" not in child.kw
     assert child.argv[child.argv.index("--out") + 1].startswith(page.runs.root)
     assert "--exa-key-file" not in child.argv and child.argv[child.argv.index("--model-name") + 1] == "m"
 

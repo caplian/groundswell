@@ -1,7 +1,7 @@
 """SearchHealth: hit share, engine shares, the floor, expected engines gone silent; failures recorded."""
 import httpx
 
-from investigator.search import DROPPED_ENGINES, QueryTrace, SearchHealth, Searxng, is_news, ladder
+from groundswell.search import DROPPED_ENGINES, QueryTrace, SearchHealth, Searxng, is_news, ladder
 
 
 def trace(engines, hits=None, error=""):

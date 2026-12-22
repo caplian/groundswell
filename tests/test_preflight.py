@@ -3,8 +3,8 @@ import subprocess
 
 import httpx
 
-from investigator import preflight as pf
-from investigator.types import SearchHit
+from groundswell import preflight as pf
+from groundswell.types import SearchHit
 
 URL = "http://127.0.0.1:8081"
 
@@ -128,7 +128,7 @@ def test_router_server_checks_the_named_model_and_its_own_process():
 
 def test_the_probe_never_reaches_the_reserve_search(monkeypatch):
     import types
-    from investigator.__main__ import probe_searcher
+    from groundswell.__main__ import probe_searcher
     monkeypatch.setenv("EXA_API_KEY", "k" * 20)
     s = probe_searcher(types.SimpleNamespace(searx="http://127.0.0.1:9", engines="bing", search_reserve="reserve"))
     assert s.reserve is None

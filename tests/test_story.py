@@ -4,8 +4,8 @@ import datetime
 import json
 import re
 
-from investigator import __main__ as cli
-from investigator import story, story_context, story_fields
+from groundswell import __main__ as cli
+from groundswell import story, story_context, story_fields
 
 DAY = datetime.date(2021, 4, 1)
 ROWS = [  # id, stored day, day of its page, quote, claim

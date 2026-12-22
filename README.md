@@ -1,4 +1,4 @@
-# investigator
+# groundswell
 
 A self-hosted program that investigates a question on the web and writes a report in which every sentence cites the
 quoted words it rests on. The reading and the writing are done by one language model on your own machine.
@@ -18,10 +18,10 @@ and a search key.
 server, what the search costs.
 
 ```
-git clone https://github.com/caplian/investigator.git && cd investigator
+git clone https://github.com/caplian/groundswell.git && cd groundswell
 python3 -m venv .venv && .venv/bin/pip install -c constraints.txt -e .
-.venv/bin/investigator check --model http://127.0.0.1:8080 --model-name qwen3.8-27b --exa-key-file ~/.config/exa-key
-.venv/bin/investigator ui
+.venv/bin/groundswell check --model http://127.0.0.1:8080 --model-name qwen3.8-27b --exa-key-file ~/.config/exa-key
+.venv/bin/groundswell ui
 ```
 `check` tests the model server and the search, says in one line each what to fix, and saves the settings. `ui` prints
 the address of a page on your own machine: open it, write the question, wait about half an hour, read the report.
@@ -30,7 +30,7 @@ the address of a page on your own machine: open it, write the question, wait abo
 
 The same in the terminal:
 ```
-.venv/bin/investigator report "Investigate the collapse of Wirecard and what happened to its executives" --out runs/wirecard
+.venv/bin/groundswell report "Investigate the collapse of Wirecard and what happened to its executives" --out runs/wirecard
 ```
 `runs/wirecard/report.md` is the report and `report.html` the same as a page.
 
@@ -91,7 +91,7 @@ are recognised and refused; they are the first thing planned after this version.
   and the program does not read `robots.txt`. A person asking a few dozen pages for one question is what this was
   made for; do not point it at a site in bulk.
 - **Public registers.** The names of the companies and people a case is about are looked up in the GLEIF register of
-  legal entities and in the US Federal Register, with the program's own identification (`Investigator/0.1`).
+  legal entities and in the US Federal Register, with the program's own identification (`Groundswell/0.1`).
 - **Copies.** A page its site refuses is read in the copy Exa already has, and the report marks it as a copy.
   `--no-copies` leaves such a page unread. The program never retries a refused page under another disguise.
 - **Company filings.** Only with `SEC_CONTACT` set in the environment (the contact address the SEC asks of automated
@@ -144,7 +144,7 @@ for web pages (it changes which pages answer, so it needs measuring first).
 `report` runs 1 to 4; `write` runs 3 and 4 over a saved gathering; `check` (`preflight.py`, `settings.py`) tests the
 set-up; `ui` (`ui.py`) is the local page. `investigate` runs the gathering and then an older, longer writer with its
 own analysis (`analysis.py`, `section_writer.py`, `proceedings.py`, `cross.py`, `render.py`). `pipeline.py` runs the
-stages and saves each one; `__main__.py` is the command line (`investigator report --help`).
+stages and saves each one; `__main__.py` is the command line (`groundswell report --help`).
 
 ## Tests
 `.venv/bin/pip install -c constraints.txt -e '.[test]'`, then `.venv/bin/python -m pytest -q`: no network and no model

@@ -1,5 +1,5 @@
 """Which pages belong to the case: they name it, or someone its pages name."""
-from investigator import analysis, case_link as K
+from groundswell import analysis, case_link as K
 
 Q = "Investigate Portugal's Operação Moinho case"
 CLAIMS = {"a": ["Operação Moinho led to the arrest of Rui Falcão Teles."], "b": ["The case has nine suspects."],
@@ -44,10 +44,10 @@ def test_another_spelling_of_the_case_or_a_shorter_name_still_links():
 def test_a_claim_that_names_the_case_links_a_page_in_another_alphabet():
     from tests.test_gatherer import NoRecords, OnePlan, Web
     import dataclasses
-    from investigator import claims as C
-    from investigator.context import Clock, Config, Progress, RunContext
-    from investigator.gatherer import Gatherer, LiveTiming
-    from investigator.types import SearchHit
+    from groundswell import claims as C
+    from groundswell.context import Clock, Config, Progress, RunContext
+    from groundswell.gatherer import Gatherer, LiveTiming
+    from groundswell.types import SearchHit
     pages = {f"https://s{i}.example/p": t for i, t in enumerate(
         ["Trafigura paid a fine in Brazil.", "Trafigura sold a mine in Peru.", "Trafigura hired a lawyer in Geneva.",
          "Трафигура оштрафована судом.", "A clown visits a hospital."])}

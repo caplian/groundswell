@@ -5,14 +5,14 @@ import os
 
 import pytest
 
-from investigator import analysis, pipeline, runfmt, watch
-from investigator.context import Clock, Config, Progress, RunContext
-from investigator.search import QueryTrace, SearchHealth
+from groundswell import analysis, pipeline, runfmt, watch
+from groundswell.context import Clock, Config, Progress, RunContext
+from groundswell.search import QueryTrace, SearchHealth
 from tests.test_skeleton import do_run
 
 
 def test_a_dead_search_stops_the_run_with_its_reason(tmp_path, monkeypatch):
-    from investigator.transport import TapeTransport
+    from groundswell.transport import TapeTransport
     monkeypatch.setattr(TapeTransport, "search", lambda self, q, count=10: [])
     out = str(tmp_path / "run")
     rec = do_run(str(tmp_path), out)
@@ -48,7 +48,7 @@ def test_dead_search_needs_ten_searches_and_half_or_less():
 
 def test_record_says_what_ran(tmp_path, monkeypatch):
     monkeypatch.setenv("EXA_API_KEY", "exa-secret-value-123")
-    from investigator.__main__ import keys_present
+    from groundswell.__main__ import keys_present
     out = str(tmp_path / "run")
     rec = do_run(str(tmp_path), out, keys=keys_present(), model_info={"build": "b7000", "context": 65536})
     on_disk = open(runfmt.path(out, "record")).read()
@@ -100,7 +100,7 @@ def test_live_tripwires_agree_with_the_log_reader():
 
 def test_failing_model_server_trips_the_run_through_the_client():
     import httpx
-    from investigator import llm
+    from groundswell import llm
     ctx = RunContext(config=Config(), clock=Clock(virtual=True), progress=Progress(None, Clock(virtual=True)))
     watch.attach(ctx)
     c = llm.LLMClient("http://m:1", "m", context=65536, sleep=lambda s: None, progress=ctx.progress,

@@ -3,11 +3,11 @@ person's record page that does not tie the name to the person's context."""
 import dataclasses
 import datetime
 
-from investigator.context import Clock, Config, Progress, RunContext
-from investigator.gatherer import Gatherer, LiveTiming
-from investigator.plan import Leads, Scope
-from investigator.types import Page, SearchHit
-from investigator import claims as C
+from groundswell.context import Clock, Config, Progress, RunContext
+from groundswell.gatherer import Gatherer, LiveTiming
+from groundswell.plan import Leads, Scope
+from groundswell.types import Page, SearchHit
+from groundswell import claims as C
 
 
 class Web:
@@ -89,7 +89,7 @@ def test_ordered_merge_with_three_workers_finishing_out_of_order():
     the earliest-picked finishing last, with a claim repeated across pages (a twin) - the ledger (ids, repeats,
     origins, found_at) equals the serial run's."""
     import time as _time
-    from investigator.gatherer import OrderedMerger
+    from groundswell.gatherer import OrderedMerger
     urls = [f"https://site{i}.example.org/p" for i in range(6)]
     shared = "The plant closed in March 2024 after the regulator's inspection."
     texts = {u: f"Report {i}. Output rose {i + 10} percent in 2023. {shared if i in (1, 4) else ''} Fin."
@@ -141,7 +141,7 @@ def test_ordered_merge_with_three_workers_finishing_out_of_order():
 
 def test_a_replay_keeps_a_spare_that_merged_before_the_picks():
     """The saved run started a spare at once, and its claim came first (C1); the picks' claims followed."""
-    from investigator.gatherer import OrderedMerger
+    from groundswell.gatherer import OrderedMerger
     urls = [f"https://site{i}.example.org/p" for i in range(4)]               # 0 fails; 1 and 2 are read; 3 is the spare
     texts = {u: f"Report. Output rose {i + 10} percent in 2023. Fin." for i, u in enumerate(urls) if i}
 
@@ -207,7 +207,7 @@ def test_the_order_pages_finish_in_changes_nothing():
 
 def test_a_slow_decision_run_loses_no_recorded_work():
     """Our clock far past the saved run's: its pages, spares, second search round and lead pass still happen."""
-    from investigator.gatherer import ScheduleTiming
+    from groundswell.gatherer import ScheduleTiming
     clock = Clock(virtual=True)
     record = {"pages": ["https://a.example/1"], "step_log": [{"item": 0, "start": 0, "secs": 50}], "lead_rounds": [],
               "plan_log": {"queries": [{"subq": "Q", "n": 1, "out": []}, {"subq": "Q", "n": 2, "out": []}], "leads": []}}

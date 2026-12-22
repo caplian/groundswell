@@ -10,8 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from investigator import screening
-from investigator.lists import ListMissing, ListStore
+from groundswell import screening
+from groundswell.lists import ListMissing, ListStore
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HEAD = "id,schema,name,aliases,birth_date,countries,addresses,identifiers,sanctions,phones,emails,program_ids,dataset,first_seen,last_seen,last_change\n"
@@ -83,6 +83,6 @@ def test_birth_year_fallback_is_the_run_day():
 
 
 def test_module_is_pure():
-    src = open(screening.__file__).read() + open(os.path.join(ROOT, "investigator", "lists.py")).read()
+    src = open(screening.__file__).read() + open(os.path.join(ROOT, "groundswell", "lists.py")).read()
     for bad in ("urllib.request", "time.time(", "gmtime(", "os.environ", "getenv(", "opensanctions.org/datasets"):
         assert bad not in src, bad

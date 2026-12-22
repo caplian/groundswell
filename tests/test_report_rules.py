@@ -4,8 +4,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from investigator import render as rd, sentences as sx, verify as vf
-from investigator.io014 import Claim
+from groundswell import render as rd, sentences as sx, verify as vf
+from groundswell.io014 import Claim
 
 
 def claim(i, text, **kw):
@@ -66,7 +66,7 @@ def test_record_verb_with_named_source_is_attributed_once():
 
 
 def test_renderer_and_checks_share_the_attribution_rule():
-    from investigator import structured as st
+    from groundswell import structured as st
     for who, body in (("Acme", "Acme documented that it paid"), ("Acme", "Acme said it paid"),
                       ("Acme", "Acme requested documents"), ("Danske Bank", "Investigations into Danske Bank's branch concluded that it failed")):
         assert st._attributed(who, body) == sx.source_attributed(st._who_words(who), body)

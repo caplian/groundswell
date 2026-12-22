@@ -4,9 +4,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from investigator import render as rd, sentences as sx, verify as vf
-from investigator import structured as st
-from investigator.io014 import Claim
+from groundswell import render as rd, sentences as sx, verify as vf
+from groundswell import structured as st
+from groundswell.io014 import Claim
 
 
 def claim(i, text, status="documented", tier=1, attribution="", subject="Acme", **kw):
@@ -110,13 +110,13 @@ def test_malformed_item_problem_points_at_no_kept_sentence():
 
 
 def test_title_abbreviation_is_no_sentence_end_and_no_double_source():
-    from investigator import render as rd, sentences as sx, verify as vf
+    from groundswell import render as rd, sentences as sx, verify as vf
     assert sx.SENT_SPLIT.split("Acme said that Mr. Huang left [C1]. Next.") == ["Acme said that Mr. Huang left [C1].", "Next."]
     assert sx.SENT_SPLIT.split("Acme said Colette M. Kress left [C1]. Next.") == ["Acme said Colette M. Kress left [C1].", "Next."]
 
 
 def test_reported_sentence_without_its_source_gets_one():
-    from investigator.io014 import Claim
+    from groundswell.io014 import Claim
     c = Claim(id="C1", subq=1, claim="Shares fell 4%.", subject="Acme", quote="q", url="https://www.bbc.com/x", title="T",
               tier=2, status="documented", attribution="", date="2026-01-01", originator="BBC", origins=[], repeats=0,
               corroborated_by=0, also=[], found_at=1.0)
@@ -127,7 +127,7 @@ def test_reported_sentence_without_its_source_gets_one():
 
 
 def test_paragraphs_and_one_source_note_per_paragraph():
-    from investigator.io014 import Claim
+    from groundswell.io014 import Claim
 
     def c(i, org):
         return Claim(id=i, subq=1, claim="x", subject="Acme", quote="q", url="https://ex.org/a", title="T", tier=2,
@@ -143,14 +143,14 @@ def test_paragraphs_and_one_source_note_per_paragraph():
 
 
 def test_splitter_known_costs_pinned():
-    from investigator import render as rd, sentences as sx, verify as vf
+    from groundswell import render as rd, sentences as sx, verify as vf
     # X" in the 130 saved reports, mostly mid-sentence); new cost: a sentence ending in a single capital merges (0 cases in the saved reports)
     assert sx.SENT_SPLIT.split("Sales fell in the U.S. The board met.") == ["Sales fell in the U.S. The board met."]
     assert sx.SENT_SPLIT.split("They chose Plan B. The board met.") == ["They chose Plan B. The board met."]
 
 
 def test_record_verb_names_the_source():
-    from investigator.io014 import Claim
+    from groundswell.io014 import Claim
     c = Claim(id="C1", subq=1, claim="x", subject="Boeing", quote="q", url="https://ntsb.gov/a", title="T", tier=2,
               status="reported", attribution="NTSB investigators", date="2024-01-01", originator="", origins=[],
               repeats=0, corroborated_by=0, also=[], found_at=1.0)
@@ -160,7 +160,7 @@ def test_record_verb_names_the_source():
 
 
 def test_whether_clause_states_no_cause():
-    from investigator import render as rd, sentences as sx, verify as vf
+    from groundswell import render as rd, sentences as sx, verify as vf
     assert sx.whether_cause("Whether Boeing's culture directly caused the failures is not established.")
     assert not sx.whether_cause("Pressure caused the failures, whether or not the board knew.")      # cause before
     assert not sx.whether_cause("It is unclear whether pressure caused delays, and it caused the crash.")  # two

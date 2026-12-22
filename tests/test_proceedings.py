@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import json
 
-from investigator import proceedings as P
-from investigator.claims import by_id
-from investigator.model import StubModel
-from investigator.io014 import Claim
+from groundswell import proceedings as P
+from groundswell.claims import by_id
+from groundswell.model import StubModel
+from groundswell.io014 import Claim
 
 Q = "Investigate the Acme bribery case"
 
@@ -166,7 +166,7 @@ def test_the_length_of_a_sentence_is_the_one_the_cited_claims_give():
 
 def test_a_date_the_quote_does_not_give_is_a_bound():
     """A date that only repeats the page's day is a bound ("by DAY"), not the day of the event."""
-    from investigator import claim_rules as R
+    from groundswell import claim_rules as R
     pages = {"https://news.example/a": "2026-11-18"}
     cs = [claim(1, "Roe resigned as CEO.", "2026-11-18"),
           claim(2, "The Justice Department has served Acme subpoenas in recent weeks and months.", "2026-11"),
@@ -189,7 +189,7 @@ def test_a_date_the_quote_does_not_give_is_a_bound():
 def test_shared_date_readers_read_a_bound_at_its_day():
     """"by 2026-11-23" is read at its day."""
     import datetime
-    from investigator import gather_rules as G, verify as V, render as RD
+    from groundswell import gather_rules as G, verify as V, render as RD
     assert G._claim_day("by 2026-11-23") == datetime.date(2026, 11, 23)
     assert V._full_day(claim(1, "x", "by 2026-11-23")) == datetime.date(2026, 11, 23)
     assert RD._date_span("before 2026-11")[0] == datetime.date(2026, 11, 1)

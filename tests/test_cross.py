@@ -6,7 +6,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from investigator import cross
+from groundswell import cross
 from sender_client import client_for
 from test_structured import claim
 
@@ -110,7 +110,7 @@ def test_stale_part_not_kept_when_retry_breaks_it():
 
 
 def test_empty_parts_never_leave_an_empty_heading():
-    from investigator import cross as cx
+    from groundswell import cross as cx
     text = cx.render({"explanations": [], "contradictions": [], "timeline": [], "gaps": [], "leads": []}, {})
     for h in ("## Contradictions", "## Timeline", "## What the evidence does not establish",
               "## Open leads for a human reporter"):
@@ -119,7 +119,7 @@ def test_empty_parts_never_leave_an_empty_heading():
 
 
 def test_title_cause_feedback_names_the_factor():
-    from investigator import cross as cx, sentences as sx
+    from groundswell import cross as cx, sentences as sx
     got = {t: cx._factor_of(t, sx.CAUSE_ANY.search(t)) for t in (
         "Resignation driven by personal conduct and policy violations", "MCAS caused the crashes",
         "The crashes were caused by MCAS reacting to erroneous AOA sensor data")}

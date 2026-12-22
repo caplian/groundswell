@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import dataclasses
 
-from investigator import relevance, tidy
-from investigator.io014 import Claim
-from investigator.model import StubModel
+from groundswell import relevance, tidy
+from groundswell.io014 import Claim
+from groundswell.model import StubModel
 
 
 def claim(n, text, status="reported", who="Daily"):
@@ -167,7 +167,7 @@ def test_a_claim_of_the_case_the_writer_left_out_is_printed():
 
 def test_the_newest_weeks_come_first_and_spread():
     import datetime
-    from investigator import gather_rules as G
+    from groundswell import gather_rules as G
     day, read = datetime.date(2026, 12, 17), {}
     c = lambda n, date, title="Acme news": G.Cand(2, 0, n, f"https://s{n}.example/a", title, (), "", date)
     cands = [c(1, "2026-11-12"), c(2, "2026-11-12"), c(3, "2026-12-16"), c(4, "2026-12-15"), c(5, "2026-11-23"), c(6, "2026-12-16", "Other firm"),
@@ -182,7 +182,7 @@ def test_the_newest_weeks_come_first_and_spread():
 
 
 def test_a_reversal_is_one_only_when_the_claim_says_it_was_done():
-    from investigator import proceedings as P
+    from groundswell import proceedings as P
     done = lambda text: P.undone(claim(1, text))
     assert done("The board voted unanimously to reinstate Roe.") and done("The board reinstated Roe, who would lead the firm.")
     assert done("At the request of investors the board reinstated Roe.") and done("The inquiry moves forward even after the board brought Roe back as chief executive.")
@@ -197,7 +197,7 @@ def test_a_reversal_is_one_only_when_the_claim_says_it_was_done():
 
 def matter(sents, claims, page_dates=None):
     import json
-    from investigator import proceedings as P
+    from groundswell import proceedings as P
     said = lambda t, *ids: {"text": t, "claims": list(ids), "kind": "reported"}
     seen = []
     class Model:
@@ -271,7 +271,7 @@ def test_a_bare_list_of_ids_does_not_count_as_told():
 
 
 def test_the_opening_keeps_reversals_and_the_newest_and_records_the_rest():
-    from investigator import proceedings as P
+    from groundswell import proceedings as P
     many = [dated(n, f"Acme took step {n}.", f"2026-01-{n % 28 + 1:02d}") for n in range(1, P.MAX_CLAIMS + 11)]
     for c in many:
         c.subq = 1
@@ -291,7 +291,7 @@ def test_a_claim_named_only_in_an_open_lead_is_printed_as_left_out():
 
 def test_an_intention_and_a_later_act_are_a_change_of_position():
     """An intention and a later act are printed as a change of position, not as a contradiction."""
-    from investigator import proceedings as P
+    from groundswell import proceedings as P
     c = {"C1": dated(1, "The board does not intend to reinstate Roe as CEO.", "2026-11-18"),
          "C2": dated(2, "The board voted to reinstate Roe as CEO.", "2026-11-23"),
          "C3": dated(3, "The fine was $5 million.", "2026-11-20"),
@@ -312,7 +312,7 @@ def test_an_intention_and_a_later_act_are_a_change_of_position():
 
 def test_a_state_a_later_reversal_ended_is_marked_as_of_its_day():
     """A state that a later reversal ended gets "(as of DAY; later undone [C#])"."""
-    from investigator import proceedings as P
+    from groundswell import proceedings as P
     c = {"C1": dated(1, "Kress is serving as interim CEO.", "2026-11-18"),
          "C2": dated(2, "The board is initiating a search for a permanent Chief Executive Officer.", "2026-11-12"),
          "C3": dated(3, "The board voted to reinstate Roe as CEO.", "2026-11-23"),
@@ -333,7 +333,7 @@ def test_a_state_a_later_reversal_ended_is_marked_as_of_its_day():
 
 def test_change_of_position_and_ended_states_hold_on_the_edges():
     """Order of dates, sides of a pair, and titles at the edges of the rule."""
-    from investigator import proceedings as P
+    from groundswell import proceedings as P
     c = {"C1": dated(1, "The board does not intend to reinstate Roe as CEO.", "2026-11-18"),
          "C2": dated(2, "The board voted to reinstate Roe as CEO.", "2026-11-23"),
          "C3": dated(3, "The fine will not exceed $5 million.", "2026-11-18"),
@@ -438,7 +438,7 @@ def test_an_abbreviation_keeps_its_stop():
 
 
 def test_a_pointer_to_background_needs_something_there():
-    from investigator import empty_sections as ES
+    from groundswell import empty_sections as ES
     report = REPORT.replace("## 1. What happened?", f"## 1. Who owns Acme?\n{ES.BEYOND}\n\n## 2. What happened?")
     c = claim(20, "Roe holds 3.58% of Acme.")
     assert ES.BEYOND in tidy.tidy(report, {**CLAIMS, "C20": c}, {"C20"}, background=[("Who owns Acme?", [c])])[0]

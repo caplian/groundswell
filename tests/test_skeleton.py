@@ -11,11 +11,11 @@ import time
 
 import pytest
 
-from investigator import io014, pipeline, replay, runfmt, watch
-from investigator.context import Clock, Config, Progress, RunContext
-from investigator.model import StubModel
-from investigator.records import Records
-from investigator.transport import TapeTransport, search_key
+from groundswell import io014, pipeline, replay, runfmt, watch
+from groundswell.context import Clock, Config, Progress, RunContext
+from groundswell.model import StubModel
+from groundswell.records import Records
+from groundswell.transport import TapeTransport, search_key
 
 Q = "Investigate the Acme Widget export case"
 
@@ -240,7 +240,7 @@ def test_progress_and_tripwires(tmp_path):
 
 
 def test_no_earlier_program_code_imported():
-    here = os.path.join(os.path.dirname(__file__), "..", "investigator")
+    here = os.path.join(os.path.dirname(__file__), "..", "groundswell")
     for p in glob.glob(os.path.join(here, "*.py")):
         src = open(p).read()
         assert "from src" not in src and "import src" not in src and "services.search" not in src, p
@@ -251,7 +251,7 @@ STAGES = ("context", "transport", "model", "plan", "gatherer", "replay", "claims
 
 
 def test_stage_code_reads_no_environment_or_flags():
-    here = os.path.join(os.path.dirname(__file__), "..", "investigator")
+    here = os.path.join(os.path.dirname(__file__), "..", "groundswell")
     for name in STAGES:
         src = open(os.path.join(here, name + ".py")).read()
         assert "os.environ.get" not in src and "os.environ[" not in src and "getenv(" not in src, name

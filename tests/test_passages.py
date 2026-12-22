@@ -1,5 +1,5 @@
 """The model's choice of passages in long documents (passages.py): pool, parse, fallback, composition."""
-from investigator import passages as PS
+from groundswell import passages as PS
 
 
 class Fake:
@@ -59,8 +59,8 @@ def cross_run(monkeypatch, by_schedule, seconds=0.0, fail_first=False):
     """_cross over two long filings; each extraction takes `seconds`."""
     from types import SimpleNamespace
     from test_gatherer import Web, gatherer
-    from investigator import claims as C
-    from investigator.gatherer import Gatherer
+    from groundswell import claims as C
+    from groundswell.gatherer import Gatherer
     read, clock = [], [0.0]
 
     class Extractor:
@@ -113,7 +113,7 @@ def test_choose_never_spends_a_part_on_the_first_passage_alone(monkeypatch):
 
 def test_cross_reads_leave_out_periodic_reports_outside_the_date_window(monkeypatch):
     """A periodic report outside the date window is not offered."""
-    from investigator.gatherer import Gatherer
+    from groundswell.gatherer import Gatherer
     monkeypatch.setattr(Gatherer, "_too_old", lambda self, url, text, subq, title="": url.endswith("/k") and subq == "")
     g, read = cross_run(monkeypatch, by_schedule=True)
     assert {u for u, _, _ in read} == {"https://sec.gov/q"} and g.counters["cross_docs_asked"] == 1
@@ -121,8 +121,8 @@ def test_cross_reads_leave_out_periodic_reports_outside_the_date_window(monkeypa
 
 def test_model_reads_on_in_a_fresh_run_and_as_saved_in_a_replay(tmp_path):
     import json
-    from investigator import pipeline
-    from investigator.context import Config
+    from groundswell import pipeline
+    from groundswell.context import Config
     assert Config().model_reads is True
     for saved, want in (({"model_reads": True}, True), ({}, False)):
         d = tmp_path / str(want)

@@ -6,7 +6,7 @@ import time
 import httpx
 import pytest
 
-from investigator import llm
+from groundswell import llm
 
 
 def ok(text="ok"):
@@ -90,7 +90,7 @@ def test_calls_in_flight_follow_concurrency():
 
 
 def test_failures_and_replies_go_to_the_store(tmp_path):
-    from investigator.llm import CallStore
+    from groundswell.llm import CallStore
     import json
     store = CallStore(str(tmp_path / "calls.jsonl"))
     c, _ = client([ok("a"), httpx.Response(400, text="bad")], store=store)

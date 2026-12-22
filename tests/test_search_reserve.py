@@ -6,8 +6,8 @@ import json
 import httpx
 import pytest
 
-from investigator import search as S
-from investigator.context import Config
+from groundswell import search as S
+from groundswell.context import Config
 
 KEY = "test-key-0123456789"
 EMPTY = {"results": [], "unresponsive_engines": [["google cse", "Suspended: CAPTCHA"]]}
@@ -232,7 +232,7 @@ def test_both_survives_a_news_answer_that_is_not_an_object_and_asks_exa_as_first
 
 
 def test_a_replay_of_a_both_run_uses_its_results_used(tmp_path):
-    from investigator import pipeline, runfmt
+    from groundswell import pipeline, runfmt
     import json as _json
     (tmp_path / "record.json").write_text(_json.dumps({"format_version": runfmt.FORMAT_VERSION, "status": "done", "question": "q", "day": "2026-12-20", "plan_log": [{}],
                                                        "config": {"results_used": 16}}))

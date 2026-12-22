@@ -2,11 +2,11 @@
 import os
 import re
 
-from investigator.verify import CHECK_ROLES
+from groundswell.verify import CHECK_ROLES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAP = {"rows": [dict(zip(("step", "key", "layer", "kind", "p3_fate"), r)) for r in CHECK_ROLES]}
-SRC = "".join(open(os.path.join(ROOT, "investigator", f), encoding="utf-8").read() for f in ("verify.py", "render.py"))
+SRC = "".join(open(os.path.join(ROOT, "groundswell", f), encoding="utf-8").read() for f in ("verify.py", "render.py"))
 LAYERS = {"data_validator", "detector_retry", "render_rule", "table_renderer"}
 
 

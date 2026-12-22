@@ -1,9 +1,9 @@
 """The optional switches: what each one keeps and what it must not."""
-from investigator import claim_rules as R
-from investigator import claims, replies
-from investigator import foreign_terms as F
-from investigator.context import Config
-from investigator.types import Page
+from groundswell import claim_rules as R
+from groundswell import claims, replies
+from groundswell import foreign_terms as F
+from groundswell.context import Config
+from groundswell.types import Page
 
 
 def keep(claim, quote, cognates):
@@ -78,8 +78,8 @@ def test_repair_never_invents_an_object_from_valid_nested_json():
 
 def _run_with_extract_reply(tmp_path, name, reply, cfg):
     import datetime
-    from investigator import pipeline
-    from investigator.model import StubModel
+    from groundswell import pipeline
+    from groundswell.model import StubModel
     import test_run_investigation as T
 
     class Broken(StubModel):
@@ -128,7 +128,7 @@ def _page(quote, before="Texto."):
 
 
 def _checked(claim, quote, reply, on=True, n=1, context_reply=None, before="Texto."):
-    from investigator.gatherer import ModelExtractor
+    from groundswell.gatherer import ModelExtractor
     model = _Checker(reply, context_reply)
     ex = ModelExtractor(model, 60, foreign_check=on)
     tally = {}
@@ -181,7 +181,7 @@ def test_english_quote_and_flag_off_never_ask_the_model():
 
 
 def test_checks_are_capped_per_run():
-    from investigator.gatherer import ModelExtractor
+    from groundswell.gatherer import ModelExtractor
     _, model, ex = _checked(PT_CLAIM, PT_QUOTE, '{"supported": true}')
     ex.checks = ModelExtractor.FOREIGN_CHECKS - 1
     tally = {}
@@ -196,7 +196,7 @@ GARBLED = "A empresa garbled pagou a coima de três milhões de euros ao regulad
 
 def test_counts_stay_with_their_page_across_threads():
     import concurrent.futures, threading, time
-    from investigator.gatherer import ModelExtractor
+    from groundswell.gatherer import ModelExtractor
     gate = threading.Barrier(2)
 
     class Slow:
@@ -227,8 +227,8 @@ def test_unknown_language_is_counted():
 
 def test_support_check_reaches_the_run_counters(tmp_path, monkeypatch):
     import datetime, json, os
-    from investigator import pipeline
-    from investigator.model import StubModel
+    from groundswell import pipeline
+    from groundswell.model import StubModel
     import test_run_investigation as T
 
     class Foreign(StubModel):
@@ -258,8 +258,8 @@ def test_support_check_reaches_the_run_counters(tmp_path, monkeypatch):
 def test_a_run_saved_before_the_check_replays_without_it(tmp_path, monkeypatch, capsys):
     """Replays take foreign_check from the saved run's config; a record without the key asks nothing."""
     import json
-    from investigator import __main__ as cli, gpulock, pipeline
-    from investigator.tape import RecordingTransport, TapeWriter
+    from groundswell import __main__ as cli, gpulock, pipeline
+    from groundswell.tape import RecordingTransport, TapeWriter
     import test_run_investigation as T
     T.go(tmp_path, "rec", RecordingTransport(T.FakeWeb(), TapeWriter(str(tmp_path / "tape"))), "record")
     path = tmp_path / "rec" / "record.json"
@@ -290,7 +290,7 @@ def test_a_run_saved_before_the_check_replays_without_it(tmp_path, monkeypatch, 
 
 def test_short_reads_turn_the_long_reads_off_and_nothing_else():
     import argparse
-    from investigator.__main__ import run_config
+    from groundswell.__main__ import run_config
     a = lambda **k: argparse.Namespace(**{"search_reserve": "off", "search_month_usd": 5.0, "max_time": 0, "continuation_windows": None,
                                           "model_reads": False, "short_reads": False, **k})
     on, off = run_config(a()), run_config(a(short_reads=True))
@@ -339,7 +339,7 @@ def test_quotes_from_lines_takes_lines_next_to_each_other_only():
 
 
 def test_extractor_with_line_quotes_sends_numbered_lines_and_keeps_the_claim():
-    from investigator.gatherer import ModelExtractor
+    from groundswell.gatherer import ModelExtractor
     content = "Banco multado\n\n" + LONG
     one = '"subject":"the bank","status":"reported","attribution":"","originator":"Lusa"}'
     reply = ('{"claims":[{"l":[2],"claim":"The court fined the bank 5 million euros on 3 March 2020.","date":"2020-03-03",' + one

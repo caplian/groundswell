@@ -4,14 +4,14 @@ import json
 
 import httpx
 
-from investigator import courts, search
-from investigator import claims as C
-from investigator.context import Clock, Config, Progress, RunContext
-from investigator.gatherer import Gatherer, LiveTiming
-from investigator.paid_store import PaidStore
-from investigator.tape import RecordingTransport, TapeWriter
-from investigator.transport import TapeTransport
-from investigator.types import Page, SearchHit
+from groundswell import courts, search
+from groundswell import claims as C
+from groundswell.context import Clock, Config, Progress, RunContext
+from groundswell.gatherer import Gatherer, LiveTiming
+from groundswell.paid_store import PaidStore
+from groundswell.tape import RecordingTransport, TapeWriter
+from groundswell.transport import TapeTransport
+from groundswell.types import Page, SearchHit
 from tests.test_gatherer import NoRecords, OnePlan, Web
 
 Q = "Investigate Portugal's Operação Moinho case"
@@ -95,8 +95,8 @@ def test_the_paid_request_is_limited_to_the_hosts_counted_and_kept(tmp_path):
 
 def test_a_scheduled_replay_keeps_the_courts_item_and_the_leads_after_it(tmp_path):
     """The saved run decides the item, its searches and its pages; the lead round after it still runs."""
-    from investigator.gatherer import ScheduleTiming
-    from investigator.plan import Leads
+    from groundswell.gatherer import ScheduleTiming
+    from groundswell.plan import Leads
     news = {f"https://n{i}.example/p": f"Operação Moinho: the Lisbon court heard suspect number {i + 2}." for i in range(3)}
     lead = "https://lead.example/p"
 
@@ -162,7 +162,7 @@ def test_a_prosecutors_page_documents_steps_not_accusations():
 
 
 def test_the_models_claims_from_a_prosecutors_page_go_through_the_rule():
-    from investigator.gatherer import ModelExtractor
+    from groundswell.gatherer import ModelExtractor
     text = "Acme paid bribes to officials. Acme pleaded guilty to one count."
 
     class Model:

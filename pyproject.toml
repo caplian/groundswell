@@ -3,8 +3,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "investigator"
-version = "0.1.0"
+name = "groundswell"
+version = "0.1.1"
 description = "Self-hosted investigation reports: search, read, extract claims, write a sourced report"
 requires-python = ">=3.12"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -22,10 +22,10 @@ dependencies = [
 test = ["pytest==9.2.0"]
 
 [project.scripts]
-investigator = "investigator.__main__:main"
+groundswell = "groundswell.__main__:main"
 
 [tool.setuptools]
-packages = ["investigator"]
+packages = ["groundswell"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

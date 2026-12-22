@@ -2,7 +2,7 @@
 import json
 import os
 
-from investigator import evidence as E
+from groundswell import evidence as E
 
 
 def rec(**kw):
@@ -67,8 +67,8 @@ def test_range_and_stance():
 
 
 def test_writer_reads_the_stance_and_the_table_says_what_a_link_rests_on():
-    from investigator.io014 import Claim
-    from investigator import render
+    from groundswell.io014 import Claim
+    from groundswell import render
     mk = lambda i, status, url, tier: Claim(id=i, claim="x", quote="x", url=url, tier=tier, status=status, subq=0,
                                             subject="", title="", attribution="", date="", originator="", origins=[],
                                             repeats=0, corroborated_by=[], also=[], found_at="")
@@ -93,8 +93,8 @@ def test_writer_reads_the_stance_and_the_table_says_what_a_link_rests_on():
 
 
 def test_network_rows_name_what_the_claims_name_and_outcomes_are_not_alleged():
-    from investigator.io014 import Claim
-    from investigator import render
+    from groundswell.io014 import Claim
+    from groundswell import render
     c = Claim(id="C11", claim="Switzerland's top criminal court convicted Trafigura of bribery linked to Angola.",
               quote="convicted Trafigura", url="https://apnews.example/a", tier=2, status="reported", subq=0, subject="",
               title="", attribution="", date="", originator="", origins=[], repeats=0, corroborated_by=[], also=[], found_at="")
@@ -105,7 +105,7 @@ def test_network_rows_name_what_the_claims_name_and_outcomes_are_not_alleged():
 
 
 def test_a_party_site_claim_is_attributed_to_the_party():
-    from investigator.io014 import Claim
+    from groundswell.io014 import Claim
     c = Claim(id="C38", claim="Kress will serve as interim CEO.", quote="x", url="https://investor.nvidia.com/news/1", tier=1,
               status="reported", subq=0, subject="", title="", attribution="", date="", originator="", origins=[], repeats=0,
               corroborated_by=[], also=[], found_at="")
@@ -115,7 +115,7 @@ def test_a_party_site_claim_is_attributed_to_the_party():
 
 def test_network_rows_lose_set_aside_claims_and_rows_left_unnamed():
     from types import SimpleNamespace as N
-    from investigator import pipeline as P
+    from groundswell import pipeline as P
     byid = {"C1": N(claim="Trafigura paid ConsultCo.", quote=""), "C2": N(claim="Iran shipping network sanctioned.", quote=""),
             "C3": N(claim="ConsultCo was registered in the UAE.", quote="")}
     rows = [{"a": "Trafigura", "rel": "paid", "b": "ConsultCo", "ids": ["C1", "C2"], "tier": 2},

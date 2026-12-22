@@ -7,10 +7,10 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from investigator import empty_sections as ES
+from groundswell import empty_sections as ES
 from sender_client import client_for
-from investigator.section_writer import write_borrowed
-from investigator.ledger_view import _claim_text
+from groundswell.section_writer import write_borrowed
+from groundswell.ledger_view import _claim_text
 from test_section_writer import Stub
 from test_structured import CLAIMS
 

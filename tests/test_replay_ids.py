@@ -1,7 +1,7 @@
 """A replay's recorded analysis answers name claims by the run's ids; ours can differ after a claim our rules drop."""
 import types
 
-from investigator import replay
+from groundswell import replay
 
 
 import pytest

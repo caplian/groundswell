@@ -5,13 +5,13 @@ import json
 
 import httpx
 
-from investigator import claims as C
-from investigator import gatherer as GA
-from investigator import search
-from investigator.context import Clock, Config, Progress, RunContext
-from investigator.tape import RecordingTransport, TapeWriter
-from investigator.transport import TapeTransport
-from investigator.types import Page, SearchHit
+from groundswell import claims as C
+from groundswell import gatherer as GA
+from groundswell import search
+from groundswell.context import Clock, Config, Progress, RunContext
+from groundswell.tape import RecordingTransport, TapeWriter
+from groundswell.transport import TapeTransport
+from groundswell.types import Page, SearchHit
 from tests.test_gatherer import NoRecords, OnePlan, Web
 
 URLS = [f"https://s{i}.example/p" for i in range(4)]

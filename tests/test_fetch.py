@@ -8,9 +8,9 @@ import threading
 import httpcore
 import pytest
 
-from investigator import fetch, gather_rules
-from investigator.fetch import Blocked, GuardedTransport, LiveWeb, PublicOnlyBackend, is_public
-from investigator.transport import TransportError
+from groundswell import fetch, gather_rules
+from groundswell.fetch import Blocked, GuardedTransport, LiveWeb, PublicOnlyBackend, is_public
+from groundswell.transport import TransportError
 
 
 @pytest.mark.parametrize("addr", [

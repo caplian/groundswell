@@ -1,7 +1,7 @@
 """Claims in English from quotes in another language: translated names are supported, invented ones are not."""
-from investigator import claims
-from investigator import foreign_terms as F
-from investigator.types import Page
+from groundswell import claims
+from groundswell import foreign_terms as F
+from groundswell.types import Page
 
 
 def keep(claim, quote, date=""):
@@ -74,7 +74,7 @@ def test_a_formal_suspect_is_not_a_defendant_nor_an_order_an_indictment():
 
 
 def test_institutions_places_and_numbers_of_the_second_portuguese_case():
-    from investigator.foreign_terms import still_missing as missing
+    from groundswell.foreign_terms import still_missing as missing
     for gap, claim, quote in (
             (["Public", "Prosecutor", "Office"], "The Public Prosecutor's Office alleged it.", "Para o MP, o ex-ministro da Economia terá sido corrompido."),
             (["Economy"], "He was Minister of Economy.", "enquanto ministro da Economia do governo"),

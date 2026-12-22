@@ -6,9 +6,9 @@ import os
 
 import pytest
 
-from investigator.tape import FillTransport, RecordingTransport, TapeWriter
-from investigator.transport import TapeTransport, TransportError
-from investigator.types import Page, SearchHit
+from groundswell.tape import FillTransport, RecordingTransport, TapeWriter
+from groundswell.transport import TapeTransport, TransportError
+from groundswell.types import Page, SearchHit
 
 
 class FakeLive:
@@ -120,8 +120,8 @@ def test_saved_earlier_tapes_replay_every_recorded_key(run):
 def test_live_search_is_recorded_with_its_health(tmp_path):
     import json
     import httpx
-    from investigator.fetch import LiveWeb
-    from investigator.search import Searxng
+    from groundswell.fetch import LiveWeb
+    from groundswell.search import Searxng
     answers = [{"results": [], "unresponsive_engines": [["braveapi", "402"]]},
                {"results": [{"url": "https://a.org/1", "title": "A", "content": "s", "engines": ["google cse"]}]}]
     sx = Searxng("http://sx:1", transport=httpx.MockTransport(lambda r: httpx.Response(200, json=answers.pop(0))))
@@ -139,9 +139,9 @@ def test_a_search_the_reserve_answered_is_recorded_and_replays_equal(tmp_path):
     provider; the replay serves them without any reserve (a tape never reaches it)."""
     import json
     import httpx
-    from investigator.context import Config
-    from investigator.fetch import LiveWeb
-    from investigator import search as S
+    from groundswell.context import Config
+    from groundswell.fetch import LiveWeb
+    from groundswell import search as S
     exa = {"results": [{"url": "https://e.org/1", "title": "E", "text": "Some text.", "publishedDate": "2025-01-31"}],
            "costDollars": {"total": 0.004}}
     sx = S.build(Config(search_reserve="reserve"), "http://sx:1", reserve_key="k",

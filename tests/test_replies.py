@@ -1,5 +1,5 @@
 """The JSON call helper on the model seam."""
-from investigator import replies
+from groundswell import replies
 
 
 class Echo:

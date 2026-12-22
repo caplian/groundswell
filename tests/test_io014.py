@@ -6,7 +6,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from investigator import io014 as io
+from groundswell import io014 as io
 
 CLAIM = {"id": "C1", "subq": 1, "claim": "A said B.", "subject": "A", "quote": "B", "url": "https://example.org/a",
          "title": "T", "tier": 2, "status": "quoted", "attribution": "A", "date": "2026-01-02", "originator": "A",

@@ -2,17 +2,17 @@
 import dataclasses
 import json
 
-from investigator import claim_rules as R
-from investigator import gather_rules as G
-from investigator import gatherer as GA
-from investigator import proceedings
-from investigator.context import Clock, Config, Progress, RunContext
-from investigator.io014 import Claim
-from investigator.plan import Leads, LoggedPlanner, RecordedPlanner, Scope
-from investigator.plan_rules import is_government_body
-from investigator.tape import RecordingTransport, TapeWriter
-from investigator.transport import TapeTransport
-from investigator.types import Page, SearchHit
+from groundswell import claim_rules as R
+from groundswell import gather_rules as G
+from groundswell import gatherer as GA
+from groundswell import proceedings
+from groundswell.context import Clock, Config, Progress, RunContext
+from groundswell.io014 import Claim
+from groundswell.plan import Leads, LoggedPlanner, RecordedPlanner, Scope
+from groundswell.plan_rules import is_government_body
+from groundswell.tape import RecordingTransport, TapeWriter
+from groundswell.transport import TapeTransport
+from groundswell.types import Page, SearchHit
 from tests.test_gatherer import NoRecords
 
 TEXT = ("Mr. Roe resigned on May 2, 2026. Upon his resignation, Mr. Roe forfeited unvested awards valued at $189 million. "

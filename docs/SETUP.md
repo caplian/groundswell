@@ -13,14 +13,14 @@ address. **macOS:** untested.
 
 ## 1. The program
 ```
-git clone https://github.com/caplian/investigator.git
-cd investigator
+git clone https://github.com/caplian/groundswell.git
+cd groundswell
 python3 -m venv .venv
 .venv/bin/pip install -c constraints.txt -e .
 ```
 Python 3.12 or later (3.14 measured; on 3.12 and 3.13 the program's own tests pass, no investigation was run). `constraints.txt` holds the version of every package
-the measured runs used. The commands below are written `investigator ...`; without activating the environment that is
-`.venv/bin/investigator ...`.
+the measured runs used. The commands below are written `groundswell ...`; without activating the environment that is
+`.venv/bin/groundswell ...`.
 
 ## 2. The model server
 The program talks to **llama.cpp's `llama-server`** and to nothing else in this version: it asks for replies in a JSON
@@ -81,7 +81,7 @@ printf '%s\n' 'YOUR-KEY' > ~/.config/exa-key
 chmod 600 ~/.config/exa-key
 ```
 An investigation cost between 0.13 and 0.21 USD in the measured runs. The program keeps its own count in
-`~/.local/share/investigator/paid-search.jsonl` and stops paying at 1 USD for one investigation and at 5 USD for one
+`~/.local/share/groundswell/paid-search.jsonl` and stops paying at 1 USD for one investigation and at 5 USD for one
 calendar month (about 25 investigations); `--search-month-usd N` on `report` or `ui` changes the month's limit. The
 same file keeps each search's answer for 7 days: the same question asked again within a week is not paid twice, and
 does not see what was published since. The key is read from that file (or from `EXA_API_KEY` in the environment) when a search is made; it is
@@ -92,17 +92,17 @@ the JSON format (`search: formats: [html, json]`). With both, Exa is asked first
 
 ## 4. Check, once
 ```
-investigator check --model http://127.0.0.1:8080 --model-name qwen3.8-27b --exa-key-file ~/.config/exa-key
+groundswell check --model http://127.0.0.1:8080 --model-name qwen3.8-27b --exa-key-file ~/.config/exa-key
 ```
 It asks the server what it is and how many tokens a request gets, makes one search (about half a cent with Exa), and
 prints one line for each thing to fix. With nothing to fix it saves the addresses and the path of the key file in
-`~/.config/investigator/config.toml`, and the other commands need no options. An option given on a command line always
+`~/.config/groundswell/config.toml`, and the other commands need no options. An option given on a command line always
 comes first.
 
 ## 5. A first investigation
 **With the page:**
 ```
-investigator ui
+groundswell ui
 ```
 It prints an address: open it in your browser. The address works once and lets that browser in for a week, or until
 the command is stopped; start the command again for a new one. Write the question, press *Investigate*, and leave it:
@@ -114,7 +114,7 @@ On a machine without a screen, the page stays on that machine's own address: rea
 
 **In the terminal:**
 ```
-investigator report "Investigate the collapse of Wirecard and what happened to its executives" --out runs/wirecard
+groundswell report "Investigate the collapse of Wirecard and what happened to its executives" --out runs/wirecard
 ```
 One line a minute says how far it is. At the end `runs/wirecard/report.md` is the report and `report.html` the same as
 a page.
@@ -130,7 +130,7 @@ report is still written from what it had, and both the terminal and the page say
 the server again and do the same (on the page: *Write the report again*); only what is missing is asked.
 
 **What it writes on your disk.** The folder of each investigation (pages read, claims, replies, the report);
-`~/.config/investigator/config.toml` (the settings `check` saved); `~/.local/share/investigator/paid-search.jsonl`
+`~/.config/groundswell/config.toml` (the settings `check` saved); `~/.local/share/groundswell/paid-search.jsonl`
 (what the paid search cost and answered). Nothing else. To remove the program, delete those and the cloned folder.
 
 ## 6. Reading a report

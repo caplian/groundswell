@@ -4,9 +4,9 @@ import hashlib
 import json
 import os
 
-from investigator.context import Clock
-from investigator.records import SEC_BACKOFF, Records, html_to_text
-from investigator.transport import TapeTransport
+from groundswell.context import Clock
+from groundswell.records import SEC_BACKOFF, Records, html_to_text
+from groundswell.transport import TapeTransport
 
 DAY = datetime.date(2026, 12, 1)
 
@@ -95,8 +95,8 @@ def test_hidden_text_is_not_text():
 def test_a_pdf_filing_is_read_as_its_text(monkeypatch):
     """A PDF filing is read as its text."""
     import datetime
-    from investigator import records
-    from investigator.context import Clock
+    from groundswell import records
+    from groundswell.context import Clock
 
     class Web:
         def get(self, url, timeout=None):

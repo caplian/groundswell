@@ -1,7 +1,7 @@
 """The quotes added after the writer. Every claim, quote, title and address here is invented."""
 import json
 
-from investigator import quotes
+from groundswell import quotes
 
 REPORT = """# What happened at Example Corp
 

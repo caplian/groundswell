@@ -3,9 +3,9 @@ import dataclasses
 import datetime
 import json
 
-from investigator import outcomes as O
-from investigator.search import Exa
-from investigator.types import Page
+from groundswell import outcomes as O
+from groundswell.search import Exa
+from groundswell.types import Page
 from test_gatherer import Count, Web, gatherer
 from test_proceedings import claim
 
@@ -169,15 +169,15 @@ def test_searches_that_hang_stop_at_the_reports_time():
 
 
 def test_a_replay_asks_the_saved_runs_searches_and_reads_its_pages(tmp_path):
-    from investigator import claims as K
-    from investigator.gatherer import LiveTiming, ScheduleTiming
-    from investigator.pipeline import void_reasons
-    from investigator.tape import RecordingTransport, TapeWriter
-    from investigator.transport import TapeTransport
-    from investigator.types import SearchHit
+    from groundswell import claims as K
+    from groundswell.gatherer import LiveTiming, ScheduleTiming
+    from groundswell.pipeline import void_reasons
+    from groundswell.tape import RecordingTransport, TapeWriter
+    from groundswell.transport import TapeTransport
+    from groundswell.types import SearchHit
     from test_gatherer import NoRecords, OnePlan
-    from investigator.context import Clock, Config, Progress, RunContext
-    from investigator.gatherer import Gatherer
+    from groundswell.context import Clock, Config, Progress, RunContext
+    from groundswell.gatherer import Gatherer
     lines = ["Acme Bank Freedonia: John Alder was charged with bribery.", "Acme Bank Freedonia: Carl Reed was charged with bribery."]
     news = {"https://n1.example/p": "\n".join(lines), "https://n2.example/p": "Acme Bank Freedonia: Mary Birch was indicted."}
 

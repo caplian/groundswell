@@ -3,7 +3,7 @@ import glob
 import json
 import os
 
-from investigator import runfmt
+from groundswell import runfmt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 METHOD = ("**Method and limits.** Every claim below comes from a ledger of statements whose quotes were checked against "

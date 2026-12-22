@@ -4,7 +4,7 @@ import json
 
 import httpx
 
-from investigator import llm
+from groundswell import llm
 
 
 def client_for(send, store=None, model="m"):

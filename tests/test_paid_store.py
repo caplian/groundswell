@@ -5,9 +5,9 @@ import os
 
 import httpx
 
-from investigator import search as S
-from investigator.context import Config
-from investigator.paid_store import PaidStore
+from groundswell import search as S
+from groundswell.context import Config
+from groundswell.paid_store import PaidStore
 
 UTC = datetime.timezone.utc
 FREE = {"results": [{"url": "https://free.example/1", "engines": ["google cse"]}]}

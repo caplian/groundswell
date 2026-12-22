@@ -7,8 +7,8 @@ import json
 import time
 import types
 
-from investigator import analysis as AN
-from investigator.io014 import Claim
+from groundswell import analysis as AN
+from groundswell.io014 import Claim
 
 
 def claim(cid, subq, text, subject="Acme Widget Ltd", quote=None, url="https://gov.example/a", tier=1, date=""):
@@ -51,7 +51,7 @@ def test_analysis_on_a_synthetic_run():
     an = AN.analyse(MODEL, gathered(), day=datetime.date(2024, 4, 25))
     assert an.off == {"C4": "league football"}                  # a claim naming the request is never set apart
     assert an.also == {"C3": [2], "C2": [0]}                    # bools, strings and unknown items dropped
-    from investigator import render as rd
+    from groundswell import render as rd
     assert an.network == [{"a": "Beta Corp", "rel": "owns", "b": "Acme Widget Ltd", "ids": ["C3"], "tier": 1}]
     rows = [l for l in rd.network_table(an.network, an.network_top).split("\n") if l.startswith(("| Beta", "| Gamma"))]
     assert rows == ["| Beta Corp | owns | Acme Widget Ltd | C3 | T1 |"]   # Gamma is not in C3; "the company" unnamed
@@ -83,8 +83,8 @@ def test_no_wall_clock(monkeypatch):
 
 
 def test_report_frame_puts_each_lead_round_under_its_header():
-    from investigator import pipeline
-    from investigator import render as rd
+    from groundswell import pipeline
+    from groundswell import render as rd
     an = AN.Analysis(off={}, off_proposed={}, also={}, network=[], network_top=[], network_nodes=[], network_left_out=[], screened={},
                      lists="", method="**Method and limits.** x\n", search="", other="", sources="## Sources")
     secs = [{"item": 0, "text": "## Premise check\nP [C1]"}, {"item": 1, "text": "## 1. Q\nA [C2]"},
@@ -131,7 +131,7 @@ def test_each_claim_gets_one_answer_and_nothing_goes_to_the_premise():
 
 
 def test_a_question_told_only_by_the_press_is_shown_the_official_claims_found_elsewhere():
-    from investigator import pipeline
+    from groundswell import pipeline
     official = dataclasses.replace(claim("C1", 0, "The reason was fine print."), tier=1, date="2026-01-02")
     other = dataclasses.replace(claim("C2", 0, "The board met."), tier=1)
     press = dataclasses.replace(claim("C3", 1, "The Daily says it was a fine mess."), tier=2)

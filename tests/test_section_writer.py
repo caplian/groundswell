@@ -6,9 +6,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from investigator import llm
+from groundswell import llm
 from sender_client import client_for
-from investigator.section_writer import Budget, write_section
+from groundswell.section_writer import Budget, write_section
 from test_structured import CLAIMS
 
 DAY = datetime.date(2026, 3, 10)
@@ -91,7 +91,7 @@ def test_cut_off_reply_is_named():
 
 
 def test_detector_reason_is_readable():
-    from investigator.section_writer import _item_text
+    from groundswell.section_writer import _item_text
     assert _item_text(("Acme paid.", ["C1"], ["9"])) == "Acme paid." and _item_text("x\ny") == "x y"
 
 

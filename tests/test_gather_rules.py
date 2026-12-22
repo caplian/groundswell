@@ -1,7 +1,7 @@
 """Gathering rules: the hand changes to the generated module."""
 from types import SimpleNamespace
 
-from investigator import gather_rules as g
+from groundswell import gather_rules as g
 
 
 def test_thread_names_hyphenated_title_does_not_crash():

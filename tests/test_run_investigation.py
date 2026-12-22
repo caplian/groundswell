@@ -9,12 +9,12 @@ import threading
 
 import pytest
 
-from investigator import gpulock, pipeline
-from investigator.context import Config
-from investigator.model import StubModel
-from investigator.tape import RecordingTransport, TapeWriter
-from investigator.transport import TapeTransport, TransportError
-from investigator.types import Page, SearchHit
+from groundswell import gpulock, pipeline
+from groundswell.context import Config
+from groundswell.model import StubModel
+from groundswell.tape import RecordingTransport, TapeWriter
+from groundswell.transport import TapeTransport, TransportError
+from groundswell.types import Page, SearchHit
 
 DAY = datetime.date(2026, 3, 10)
 SUBQ = "Did Acme pay a fine?"
@@ -172,7 +172,7 @@ def test_a_saved_plan_needs_a_replay_tape(tmp_path):
 
 
 def test_command_refusals(tmp_path, monkeypatch, capsys):
-    from investigator.__main__ import main
+    from groundswell.__main__ import main
     base = ["investigate", "--out", str(tmp_path / "o"), "--model", "http://127.0.0.1:9", "--model-name", "m"]
     monkeypatch.delenv("EXA_API_KEY", raising=False)
     assert main(base + ["q", "--plan-from", "x.json"]) == 1                       # a saved plan needs a replay tape
@@ -187,7 +187,7 @@ def test_command_refusals(tmp_path, monkeypatch, capsys):
 
 
 def test_reserve_key_from_file_never_printed(tmp_path, monkeypatch):
-    from investigator.__main__ import _reserve_key
+    from groundswell.__main__ import _reserve_key
     import types
     monkeypatch.delenv("EXA_API_KEY", raising=False)
     f = tmp_path / "k.env"
@@ -197,7 +197,7 @@ def test_reserve_key_from_file_never_printed(tmp_path, monkeypatch):
 
 def test_command_runs_a_decision_run_end_to_end(tmp_path, monkeypatch, capsys):
     """The whole `investigate --plan-from` command, with only the model client scripted."""
-    from investigator import __main__ as cli
+    from groundswell import __main__ as cli
     first = go(tmp_path, "rec", RecordingTransport(FakeWeb(), TapeWriter(str(tmp_path / "tape"))), "record",
                sec_contact=cli.REPLAY_CONTACT)
     assert first.status == "done"
@@ -247,7 +247,7 @@ def test_command_runs_a_decision_run_end_to_end(tmp_path, monkeypatch, capsys):
 
 def test_a_purpose_changes_nothing_but_the_record(tmp_path, monkeypatch, capsys):
     """A live run with --purpose still needs a question and still gets its SEC contact and newest lists."""
-    from investigator import __main__ as cli
+    from groundswell import __main__ as cli
     got = {}
 
     def stop(query, cfg, **kw):
@@ -281,7 +281,7 @@ def test_two_runs_on_one_tape_write_the_same_files(tmp_path):
 
 def test_one_of_our_runs_is_replayed_from_its_own_folder(tmp_path, monkeypatch, capsys):
     """A recorded run keeps its plan log; `--plan-from <its folder>` reads the same pages and reaches the same claims."""
-    from investigator import __main__ as cli
+    from groundswell import __main__ as cli
     first = go(tmp_path, "rec", RecordingTransport(FakeWeb(), TapeWriter(str(tmp_path / "tape"))), "record")
     log = first.record["plan_log"]
     assert log["scope"][0]["subquestions"][0] == SUBQ and "what has happened since" in log["scope"][0]["subquestions"][1] and log["queries"][0] == {"subq": SUBQ, "n": 1, "out": ["Acme fine regulator"]}
@@ -307,7 +307,7 @@ def test_one_of_our_runs_is_replayed_from_its_own_folder(tmp_path, monkeypatch, 
 
 
 def test_our_runs_ask_a_court_case_its_own_questions(tmp_path):
-    from investigator import plan, plan_rules
+    from groundswell import plan, plan_rules
     asked = []
     model = scripted()
     scope = model.answers["scope"]

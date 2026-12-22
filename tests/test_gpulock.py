@@ -5,9 +5,9 @@ import sys
 
 import pytest
 
-from investigator import gpulock
+from groundswell import gpulock
 
-HOLD = ("import sys; sys.path.insert(0, {root!r}); from investigator import gpulock\n"
+HOLD = ("import sys; sys.path.insert(0, {root!r}); from groundswell import gpulock\n"
         "try:\n    gpulock.hold({path!r}); print('held')\nexcept gpulock.LockUnavailable as e:\n    print('refused', e)")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
