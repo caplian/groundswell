@@ -1,0 +1,43 @@
+name: A report said something wrong
+description: A sentence that its quotes do not support, a wrong day or sum, a hedge that was lost
+labels: ["bug"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: The question you asked
+    validations:
+      required: true
+  - type: textarea
+    id: sentence
+    attributes:
+      label: The sentence
+      description: Copy it from the report, with its citation (such as C81).
+    validations:
+      required: true
+  - type: textarea
+    id: quote
+    attributes:
+      label: The quote it cites, and the address of the page
+      description: The report's page shows the quote beside the sentence; the list at the end of the report has the address.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong
+      description: What the page says, and how the sentence differs from it.
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model and model server
+      placeholder: Qwen3.8 27B Q4_K_M, llama.cpp
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `pip show groundswell` says.

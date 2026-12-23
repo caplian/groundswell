@@ -23,4 +23,4 @@ This is a small project kept by one person: expect an answer within about two we
   refused, also after a redirect.
 
 ## What leaves the machine
-See "What leaves your machine" in the README.
+See [docs/PRIVACY.md](docs/PRIVACY.md).

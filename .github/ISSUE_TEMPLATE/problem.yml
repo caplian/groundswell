@@ -1,0 +1,38 @@
+name: The program failed, or a step in a guide didn't work
+description: An error, a refusal to start, a command of a guide that gave something else
+labels: ["bug"]
+body:
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did
+      description: The command, or the step of the guide.
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The last lines the program printed. Read them before pasting, and leave out anything private.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: What `groundswell check` says
+      render: text
+  - type: input
+    id: system
+    attributes:
+      label: System, graphics card, model and model server
+      placeholder: Windows 11, 12 GB card, Gemma 4 12B, Ollama 0.40.19
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `pip show groundswell` says.
+    validations:
+      required: true

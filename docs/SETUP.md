@@ -155,5 +155,5 @@ the server again and do the same (on the page: *Write the report again*); only w
   it; in `report.html` each number is a link to its quote.
 - "reported" before a date in the timeline means: the day something was said or published, not the day it happened.
 - **What is not known** lists what the sources did not answer. It is part of the result.
-- The known limits, with how often each was seen, are in the README. On cases it had never seen, between one and
+- The known limits, with how often each was seen, are in [LIMITS.md](LIMITS.md). On cases it had never seen, between one and
   three sentences in forty had a serious error.

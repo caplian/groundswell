@@ -1,0 +1,22 @@
+name: I ran it somewhere it was never tried
+description: Windows, a single 24 GB card, another model. Reports that it just worked are useful too
+labels: ["documentation"]
+body:
+  - type: input
+    id: system
+    attributes:
+      label: System, graphics card, model and model server
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: How far it got, how long an investigation took, and anything a guide should say that it does not.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `pip show groundswell` says.

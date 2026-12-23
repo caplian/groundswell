@@ -23,7 +23,7 @@ not change its answers. *Q4_K_M, q4_0*: how far the model file was compressed; s
 | 8 GB | the same | **Measured** by holding a 12 GB card to what an 8 GB card with a desktop on it gives: the model does not fit whole (5.6 GB on the card, the rest in main memory) and runs about five times slower (12 tokens a second against 71; half a minute and more for a page of text). It works; an investigation would take hours, not half an hour: **untested** as a whole. |
 
 **What the smaller model costs you** (measured on 22 December 2026 against the 27B the program was developed with, a
-fine-tune of the one in the table: see "About the models" on the [front page](../README.md#how-right-it-is)):
+fine-tune of the one in the table: see [MODELS.md](MODELS.md)):
 - *Reading pages:* as good. On the same 25 saved pages the program kept 92 of its claims and 98 of the 27B's; an
   outside reader, not told which was which, found 24 of 30 of its claims right and 22 of 30 of the 27B's.
 - *Writing:* weaker on dates. From the same gathered facts, an outside check of 40 sentences found 35 right and 2
