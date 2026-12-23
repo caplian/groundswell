@@ -8,7 +8,8 @@ Every command below is for **PowerShell** (press Start, type `powershell`). [SET
 every step.
 
 You need: a graphics card with 12 GB of memory or more, about 20 GB of disk, and a key of the search service Exa (an
-investigation costs 0.13 to 0.21 USD).
+investigation costs 0.13 to 0.21 USD; Exa's free plan gave 10 USD of credit a month when this was written, December
+2026).
 
 ## 1. Choose the model for your card
 

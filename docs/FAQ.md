@@ -6,9 +6,10 @@ Not without checking. On cases the program had never seen, one to three sentence
 you care about is quick. Do it before you rely on them or pass them on.
 
 ## How long does an investigation take, and what does it cost?
-15 to 40 minutes, mostly depending on the model. The search service cost 0.13 to 0.21 USD an investigation
-in the measured runs, and the program stops paying at 1 USD an investigation and 5 USD a calendar month. The model
-runs on your own card, so that part costs you electricity.
+15 to 40 minutes, mostly depending on the model. The searches cost 0.13 to 0.21 USD an investigation in the measured
+runs. Exa's free plan gave 10 USD of credit a month when this was written (December 2026), which covers dozens of
+investigations, and the program stops paying at 1 USD an investigation and 5 USD a calendar month. The model runs on
+your own card, so that part costs you electricity.
 
 ## Will it run on my card?
 With 12 GB or more, yes: the guides say which model to take. With 8 GB it works but runs about five times slower, so
@@ -27,7 +28,7 @@ Other servers of the same kind get a test request before a run, but I haven't me
 ## Can I use a hosted model instead of my own card?
 Not in this version.
 
-## Why do I need a paid search key? Can't it use SearXNG?
+## Why do I need a search key? Can't it use SearXNG?
 It can send searches to your own SearXNG instance, to Exa, or to both. All the measured runs used Exa, and I haven't
 measured a run with SearXNG alone, so I can't tell you how good the reports are that way.
 

@@ -5,7 +5,8 @@ measured. Here too a line is marked **measured** (done on the machine the progra
 card and an AMD card of 12 GB each) or **untested**.
 
 You need: a graphics card with 12 GB of memory or more, Python 3.12 or later, about 20 GB of disk, and a key of the
-search service Exa (an investigation costs 0.13 to 0.21 USD).
+search service Exa (an investigation costs 0.13 to 0.21 USD; Exa's free plan gave 10 USD of credit a month when this
+was written, December 2026).
 
 ## 1. Choose the model for your card
 

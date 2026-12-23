@@ -56,8 +56,9 @@ The error rates are published, further down this page, along with the [known lim
   firmly. You have to read the quotes.
 - You need a graphics card with 12 GB or more, and the model that fits in 12 GB writes dates worse than the one the
   numbers below were measured with.
-- You need a key for a paid search service. It cost 0.13 to 0.21 USD per investigation in the measured runs, and the
-  program stops paying at 1 USD.
+- You need a search key from Exa. An investigation used 0.13 to 0.21 USD of searches in the measured runs, and Exa's
+  free plan gave 10 USD of credit a month when this was written (December 2026), so you may never pay anything.
+  Either way the program stops at 1 USD per investigation.
 - It's young, and I've only run it on my own machine. On Windows it starts and its tests pass, but no whole
   investigation has been run there yet. It hasn't been tried on macOS, and there's no Docker image or PyPI package.
 - Only questions in English have been measured.
@@ -70,7 +71,7 @@ The error rates are published, further down this page, along with the [known lim
 | A graphics card | 12 GB or more; 24 GB for the model the program was developed with ([which model for which card](docs/MODELS.md)) |
 | A model server | [llama.cpp](https://github.com/ggml-org/llama.cpp) or [Ollama](https://ollama.com/download), with the model loaded |
 | Python | 3.12 or later |
-| A search key | [Exa](https://exa.ai), a paid service |
+| A search key | [Exa](https://exa.ai). Its free monthly credit covers dozens of investigations |
 
 If you're starting from nothing, there are two short guides that go from an empty machine to a first report, one
 for **[Linux](docs/LINUX.md)** and one for **[Windows](docs/WINDOWS.md)**. They tell you which model to download for

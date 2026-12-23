@@ -4,9 +4,10 @@ Short version: the searches, the page requests and a few look-ups of names in pu
 all listed below. There's no telemetry. The program reports nothing to me or to anyone else.
 
 ## What goes out
-- **The searches.** Each search question goes to Exa (a paid service, with your key), to your SearXNG instance, or to
+- **The searches.** Each search question goes to Exa (a search service, with your key), to your SearXNG instance, or to
   both. Exa cost 0.13 to 0.21 USD an investigation in the measured runs; the program stops paying at 1 USD an
-  investigation and 5 USD a calendar month.
+  investigation and 5 USD a calendar month. Exa's free plan gave 10 USD of credit a month when this was written
+  (December 2026).
 - **The page requests.** Pages are fetched from their sites from your own address, with a browser's identification,
   and the program doesn't read `robots.txt`. A person asking a few dozen pages for one question is what this was
   made for. Please don't point it at a site in bulk.

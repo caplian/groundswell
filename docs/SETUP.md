@@ -87,8 +87,9 @@ llama-server -m Qwen3.8-27B-Q4_K_M.gguf --model-draft mtp-Qwen3.8-27B-Q4_0.gguf 
 ## 3. The search
 The program needs one of these; the results on the front page were all measured with the first.
 
-**An Exa key (measured).** Exa is a paid search service: make an account at <https://exa.ai>, create a key, and put it
-alone in a file only you can read:
+**An Exa key (measured).** Exa is a search service with a free plan (10 USD of credit a month when this was written,
+December 2026; paid beyond that): make an account at <https://exa.ai>, create a key, and put it alone in a file only
+you can read:
 ```
 mkdir -p ~/.config
 printf '%s\n' 'YOUR-KEY' > ~/.config/exa-key
