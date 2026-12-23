@@ -214,18 +214,24 @@ def not_llama(get) -> str:
     return "other" if get("/v1/models")[0] == 200 else ""
 
 
+def llama_health(code: int, body) -> bool:
+    """llama.cpp's answer at /health: 200 and a status of ok, or 503 while a model loads. The one place that says so,
+    for the check and for a run. (LM Studio answers 200 with an "error" to every address it does not have.)"""
+    return code == 503 or (code == 200 and isinstance(body, dict) and body.get("status") == "ok")
+
+
 def server_kind(endpoint: str, timeout: float = 5.0, transport: Optional[httpx.BaseTransport] = None) -> str:
-    """What answers at the model address: "llama.cpp" (its /health gives a status), "ollama" or "other" (not_llama)."""
+    """What answers at the model address: "llama.cpp" (llama_health), "ollama" or "other" (not_llama)."""
     base = re.sub(r"/v1(/.*)?$", "", endpoint.rstrip("/"))
     with httpx.Client(timeout=timeout, trust_env=False, transport=transport) as c:
         def get(path):
             try:
                 r = c.get(base + path)
-                return r.status_code, (r.json() if "json" in r.headers.get("content-type", "") else None)
+                return r.status_code, (r.json() if r.headers.get("content-type", "").startswith("application/json") else None)
             except (httpx.HTTPError, ValueError):
                 return 0, None
         code, body = get("/health")
-        if code in (200, 503) and isinstance(body, dict) and ("status" in body or "error" in body):
+        if code == 0 or llama_health(code, body):
             return "llama.cpp"
         return not_llama(get) or "llama.cpp"
 

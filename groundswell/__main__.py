@@ -299,7 +299,7 @@ def cmd_investigate(a) -> int:
         web = tape if a.tape_mode == "replay" else FillTransport(
             tape, live, TapeWriter(a.fill_tape or a.tape.rstrip("/") + "-fill"))
     kind = server_kind(a.model)
-    loaded = pf.loaded_context(pf._base(a.model), httpx.Client(trust_env=False), a.model_name, kind)       # Ollama says it; None elsewhere: the client asks the server
+    loaded = pf.loaded_context(pf._base(a.model), httpx.Client(trust_env=False), a.model_name, kind)       # Ollama and LM Studio say it; None elsewhere: the client asks the server
     client = LLMClient(a.model, a.model_name, concurrency=cfg.model_concurrency, context=loaded,
                        store=CallStore(os.path.join(a.out, "calls.jsonl")), kind=kind)
     model_info = {"server": pf.server_props(a.model, a.model_name) if kind == "llama.cpp" else {"kind": kind}, "context": client.context, "concurrency": cfg.model_concurrency,

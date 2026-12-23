@@ -20,10 +20,9 @@ here, please [open an issue](https://github.com/caplian/groundswell/issues/new/c
   on the safe side: when an act is told through one of those verbs, its day can come out as "reported", or be left
   out.
 - **Only questions in English were measured.**
-- **LM Studio doesn't work with version 0.1.2.** The check passes and then the run gathers nothing. Fixed in the
-  next version.
 
 ## Not tested yet
+- LM Studio's desktop app (its headless version was measured)
 - A whole investigation on Windows
 - macOS
 - SearXNG as the only search

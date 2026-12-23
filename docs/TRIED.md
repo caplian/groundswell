@@ -112,6 +112,13 @@ What did stay is in the code and in the README.
 - **Whole reports before and after the fixes to the claim store, one checker, 40 sentences each:** 32 right and no
   serious error after, 33 right and 2 serious before. A tie on right sentences; the two gatherings were made on
   different days and found different pages (48 and 59), so the difference is not the fixes' alone.
+- **LM Studio taken for llama.cpp** (version 0.1.2). LM Studio answers every address it does not have with a plain
+  "200" and an error text, the address this program used to recognise llama.cpp among them. The check passed, the
+  investigation sent no "thinking off", the model thought until its replies were cut, and the run stopped with no
+  claim after six pages. Since 0.1.3 the investigation recognises a server the way the check does. Found only by
+  running a whole investigation: a check that passes is not a run.
+- **LM Studio's own draft option** for the small model: refused, it wants a model file with the draft inside it.
+  Through LM Studio the small model reads a page in about 5 seconds, where llama.cpp with the draft file takes 3.
 
 ## Measuring
 

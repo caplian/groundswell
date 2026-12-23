@@ -20,8 +20,8 @@ On Windows it starts without WSL and its tests pass, but no whole investigation 
 please [tell me how it went](https://github.com/caplian/groundswell/issues/new/choose). It hasn't been tried on macOS.
 
 ## Can I use Ollama or LM Studio?
-Ollama, yes. LM Studio, not with version 0.1.2: the check passes and then the run gathers nothing. That's fixed in
-the next version.
+Yes to both. LM Studio needs version 0.1.3 or later of the program. So far only its headless version has been
+measured, on Linux.
 Other servers of the same kind get a test request before a run, but I haven't measured a run with them.
 [MODELS.md](MODELS.md) has the details.
 

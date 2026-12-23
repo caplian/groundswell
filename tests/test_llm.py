@@ -195,6 +195,16 @@ def test_a_server_that_is_not_llama_cpp_is_told_its_own_way_not_to_think():
     assert llm.server_kind("http://h:1/v1", transport=answers({"/api/version": {"version": "0.40"}, "/v1/models": {"data": []}})) == "ollama"
     assert llm.server_kind("http://h:1/v1/chat/completions", transport=answers({"/v1/models": {"data": []}})) == "other"
     assert llm.server_kind("http://h:1", transport=answers({})) == "llama.cpp"
+    studio = httpx.MockTransport(lambda req: httpx.Response(200, json={"data": []} if req.url.path == "/v1/models" else
+                                                            {"error": f"Unexpected endpoint or method. (GET {req.url.path})"}))
+    assert llm.server_kind("http://h:1", transport=studio) == "other"                     # LM Studio: 200 and an error on every address it does not have
+    loading = httpx.MockTransport(lambda req: httpx.Response(503, json={"error": {"message": "Loading model"}}))
+    assert llm.server_kind("http://h:1", transport=loading) == "llama.cpp"
+    def blip(req):                                  # /health gets no answer once and the rest answers: still llama.cpp, nothing new is sent
+        if req.url.path == "/health":
+            raise httpx.ConnectTimeout("no answer")
+        return httpx.Response(200, json={"data": []})
+    assert llm.server_kind("http://h:1", transport=httpx.MockTransport(blip)) == "llama.cpp"
     body = lambda kind: llm.LLMClient("http://h:1", "m", context=1000, kind=kind).request("extract", [{"role": "user", "content": "x"}], None, 0.2, 10)
     assert "reasoning_effort" not in body("llama.cpp")[0]
     for kind in ("ollama", "other"):

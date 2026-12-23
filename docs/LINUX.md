@@ -42,7 +42,7 @@ about 1 GB of the card free if the same card drives your screen: a desktop, a br
 and a card that runs out stops the server in the middle of an investigation.
 
 ## 2. The model server
-Two ways. The first is the measured one.
+Three ways. The first is the one the program was developed with; all three were measured.
 
 ### A. llama.cpp
 Take a ready Linux build from <https://github.com/ggml-org/llama.cpp/releases> (the one for your card: CUDA for
@@ -106,8 +106,36 @@ variable: `sudo systemctl edit ollama.service`, add `Environment="OLLAMA_CONTEXT
 then `sudo systemctl restart ollama`, and run the two lines above after that (**untested**). Ollama's address is
 `http://127.0.0.1:11434`.
 
-LM Studio and other servers with the same kind of address: the program tries them with one long request and says
-what to fix. **Untested.**
+### C. LM Studio
+**Measured** with LM Studio's version without a window (llmster 0.1.6) and Gemma 4 12B: the same 25 saved pages read through it gave 91 claims kept (90 through llama.cpp without the draft file, 92 with it), about 5 seconds a page, no reply lost; and one whole investigation ran through it from question to report in 14.8 minutes, 171 requests, none lost. It needs version 0.1.3 of this program or later: 0.1.2 passed its check with LM Studio and then gathered nothing. `groundswell --version` says which you have; `pipx install --force git+https://github.com/caplian/groundswell` brings the latest.
+
+Install it with LM Studio's own line, then open a new terminal (if `lms` is not found there, it is
+`~/.lmstudio/bin/lms`):
+```
+curl -fsSL https://lmstudio.ai/install.sh | bash
+```
+Download the Gemma file as in A (the draft file is not used: LM Studio's draft option wants a model file with the
+draft inside it, and refused this one). Then, in the folder with the file:
+```
+lms daemon up
+lms import "$PWD/gemma-4-12b-it-qat-q4_0.gguf" --symbolic-link --user-repo local/gemma-4-12b -y
+lms load gemma-4-12b --context-length 24576 --parallel 1 --gpu max
+lms server start
+```
+Give the file's whole path, as above: with a bare file name the link LM Studio makes points at itself. The file
+stays where you downloaded it (LM Studio keeps a link to it): do not move or delete it. The model takes 7.6 GB of
+the card this way. LM Studio's address is `http://127.0.0.1:1234`, and the model's name in step 5 is
+`gemma-4-12b` (`lms ls` shows it). To stop: `lms server stop`, then `lms daemon down`. **After a restart of the
+machine** run the first, third and fourth lines again (the import is done once).
+
+Left to itself LM Studio loads a model at the first request with 8,192 tokens, too few. The program asks LM Studio
+what the model is loaded with and refuses to start under 20,000, with the two commands that fix it.
+
+With LM Studio's window (the desktop program) instead: load the model with a context length of 24,576 and start
+the server in its *Developer* page. **Untested.**
+
+Other servers with the same kind of address: the program tries them with one long request and says what to fix.
+**Untested.**
 
 ## 3. The program
 ```
@@ -131,7 +159,8 @@ The program stops paying at 1 USD for one investigation and at 5 USD for one cal
 groundswell check --model http://127.0.0.1:8080 --model-name MODEL --exa-key-file ~/.config/exa-key
 ```
 `MODEL` is the name you gave the server (`--alias`) or Ollama (`ollama create NAME`): `gemma-4-12b` with the commands
-above (`qwen3.8-27b` with the 27B of SETUP.md). With Ollama the address is `http://127.0.0.1:11434`. The model server
+above (`qwen3.8-27b` with the 27B of SETUP.md). With Ollama the address is `http://127.0.0.1:11434`, with LM Studio
+`http://127.0.0.1:1234`. The model server
 must be running. The check makes one search (about half a cent) and prints one line for each thing to fix.
 With nothing to fix it saves the settings, and the next commands need no options.
 
@@ -149,7 +178,8 @@ on the source page.
 
 ## If something goes wrong
 - **`check` says the server cuts long requests, or names a context under 20,000:** the model was loaded with too
-  little room. llama.cpp: `--ctx-size 24576`. Ollama: start it with `OLLAMA_CONTEXT_LENGTH=24576`.
+  little room. llama.cpp: `--ctx-size 24576`. Ollama: start it with `OLLAMA_CONTEXT_LENGTH=24576`. LM Studio:
+  `lms unload --all`, then the `lms load` line of step 2.
 - **The server stops in the middle:** the card ran out of memory. Close what else uses it (a browser with video, a
   game) and start the server again. If it stopped during the writing, the same `report` command with the same
   `--out` goes on from where it stopped. If it stopped during the gathering, a new run makes its searches, and pays

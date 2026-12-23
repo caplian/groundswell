@@ -44,7 +44,7 @@ came from, with a link to the page they're on. A claim with no quote on its page
 Every sentence cites the words it rests on, and the report ends with the full list of quotes and where each one came
 from.
 
-The model runs on your own card, through llama.cpp or Ollama. There's no telemetry. What does go out is
+The model runs on your own card, through llama.cpp, Ollama or LM Studio. There's no telemetry. What does go out is
 the searches, the page requests and a few look-ups of names in public registers, and
 [PRIVACY.md](docs/PRIVACY.md) lists every one.
 
@@ -69,7 +69,7 @@ The error rates are published, further down this page, along with the [known lim
 |---|---|
 | A machine | Linux, or Windows (untested, see [its guide](docs/WINDOWS.md)) |
 | A graphics card | 12 GB or more; 24 GB for the model the program was developed with ([which model for which card](docs/MODELS.md)) |
-| A model server | [llama.cpp](https://github.com/ggml-org/llama.cpp) or [Ollama](https://ollama.com/download), with the model loaded |
+| A model server | [llama.cpp](https://github.com/ggml-org/llama.cpp), [Ollama](https://ollama.com/download) or [LM Studio](https://lmstudio.ai), with the model loaded |
 | Python | 3.12 or later |
 | A search key | [Exa](https://exa.ai). Its free monthly credit covers dozens of investigations |
 

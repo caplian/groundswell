@@ -3,6 +3,11 @@
 What changed in each version. The [releases page](https://github.com/caplian/groundswell/releases) has the full notes,
 with what was measured for each one.
 
+## 0.1.3 (23 December 2026)
+- LM Studio works. In 0.1.2 an investigation took LM Studio for llama.cpp: the check passed, and then the run
+  gathered nothing. Now an investigation recognises the server the way the check does, and the check asks LM Studio
+  what context the model is loaded with. Both guides have an LM Studio section.
+
 ## 0.1.2 (22 December 2026)
 - A 12 GB card is enough now. With Gemma 4 12B an investigation took 14.6 minutes where the 27B takes about 30. It
   reads pages as well as the 27B and writes dates worse; the guides give the numbers. For 24 GB the recommended model

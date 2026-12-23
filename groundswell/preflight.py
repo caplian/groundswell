@@ -17,7 +17,7 @@ from urllib.parse import urlencode, urlparse
 
 import httpx
 
-from .llm import not_llama
+from .llm import llama_health, not_llama
 
 MIN_FREE_MIB = 1500
 MIN_ROOM = 20000          # tokens a request needs: the largest seen was about 18,000 with its reply
@@ -65,7 +65,7 @@ def model_checks(endpoint: str, http: httpx.Client, model: str = "", tried: Opti
     try:
         code, body = get("/health")
         ok = code == 200 and isinstance(body, dict) and body.get("status") == "ok"
-        kind = "" if ok or code == 503 else other_server(base, http)
+        kind = "" if llama_health(code, body) else other_server(base, http)
         if kind:                                    # not a llama.cpp server: it has none of the pages below, so it is tried
             return compatible_checks(base, http, model, kind, tried)
         out.append(check("model_health", ok, body if ok or code == 503 else {"answered": code, "server": kind}, True))
@@ -135,9 +135,9 @@ def _ask_words(base: str, http: httpx.Client, model: str, words, filler: int, ti
 
 def compatible_checks(base: str, http: httpx.Client, model: str, kind: str, tried: Optional[dict] = None) -> List[dict]:
     """Ollama, LM Studio and other servers with the same chat address. They have no page that says what a request may
-    hold, and some cut a long request without saying so. Ollama says what context the model is loaded with once it is
-    loaded: a short request loads it, and that number decides. Any other server is tried with one request as long as
-    a run needs room for, with code words through it that must all come back. `tried`: the caller's own dict, so that
+    hold, and some cut a long request without saying so. Ollama and LM Studio say what context the model is loaded
+    with once it is loaded: a short request loads it, and that number decides. Any other server is tried with one
+    request as long as a run needs room for, with code words through it that must all come back. `tried`: the caller's own dict, so that
     a command that runs its checks twice tries the server once."""
     key = (base, model, kind)
     if tried is not None and key in tried:
@@ -170,15 +170,25 @@ def compatible_checks(base: str, http: httpx.Client, model: str, kind: str, trie
 
 
 def loaded_context(base: str, http: httpx.Client, model: str, kind: str) -> Optional[int]:
-    """The context the model is loaded with, where the server says it (Ollama: /api/ps)."""
-    if kind != "ollama":
-        return None
+    """The context the model is loaded with, where the server says it (Ollama: /api/ps; LM Studio: /api/v1/models, by
+    the name the model is loaded under, else by the name of its file's entry)."""
     try:
-        for m in http.get(base + "/api/ps", timeout=5).json().get("models") or []:
-            if model in (m.get("name"), m.get("model"), str(m.get("name", "")).removesuffix(":latest")):
-                n = m.get("context_length")
-                return n if isinstance(n, int) and n > 0 else None
-    except (httpx.HTTPError, ValueError, AttributeError):
+        if kind == "ollama":
+            for m in http.get(base + "/api/ps", timeout=5).json().get("models") or []:
+                if model in (m.get("name"), m.get("model"), str(m.get("name", "")).removesuffix(":latest")):
+                    n = m.get("context_length")
+                    return n if isinstance(n, int) and n > 0 else None
+        elif kind == "other":
+            loaded = [(i.get("id"), m.get("key"), i.get("config") or {})
+                      for m in http.get(base + "/api/v1/models", timeout=5).json().get("models") or []
+                      for i in m.get("loaded_instances") or []]
+            mine = [c for i, _, c in loaded if i == model] or [c for _, k, c in loaded if k == model]
+            sizes = [c.get("context_length") for c in mine]
+            if not sizes or not all(isinstance(n, int) and not isinstance(n, bool) and n > 0 for n in sizes):
+                return None
+            n, several = min(sizes), any(isinstance(c.get("parallel"), int) and c["parallel"] > 1 for c in mine)
+            return None if several and n >= MIN_ROOM else n
+    except (httpx.HTTPError, ValueError, AttributeError, TypeError):
         pass
     return None
 
@@ -188,7 +198,7 @@ def other_server(base: str, http: httpx.Client) -> str:
     def get(path):
         try:
             r = http.get(base + path, timeout=5)
-            return r.status_code, (r.json() if "json" in r.headers.get("content-type", "") else None)
+            return r.status_code, (r.json() if r.headers.get("content-type", "").startswith("application/json") else None)
         except (httpx.HTTPError, ValueError):
             return 0, None
     return not_llama(get)
@@ -317,6 +327,10 @@ def advice(result: dict, endpoint: str, model: str = "", searx: str = "") -> Lis
         if v.get("server") == "ollama" and v.get("n_ctx"):
             out.append(f"Ollama has the model loaded with {v['n_ctx']} tokens for a request and this program needs {MIN_ROOM}; Ollama cuts a longer request "
                        "without saying so. To fix it, start Ollama with a larger context, for example OLLAMA_CONTEXT_LENGTH=24576 ollama serve, and try again.")
+        elif v.get("n_ctx"):
+            out.append(f"the server has the model loaded with {v['n_ctx']} tokens for a request and this program needs {MIN_ROOM}. To fix it in LM Studio, "
+                       f"unload it and load it with a larger context (lms unload --all, then lms load {model} --context-length 24576 --parallel 1 --gpu max; "
+                       "in its window, the context length in the model's load settings) and try again.")
         else:
             out.append(f"the model server cuts long requests: it read {v.get('read')} tokens of a request of {v.get('sent')}, and this program needs {MIN_ROOM}. "
                        "To fix it, load the model with a context of 24576 tokens or more (in LM Studio that is the context length in the model's load settings) and try again.")

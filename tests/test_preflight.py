@@ -6,7 +6,7 @@ import re
 
 import httpx
 
-from groundswell import preflight as pf
+from groundswell import llm, preflight as pf
 from groundswell.types import SearchHit
 
 URL = "http://127.0.0.1:8081"
@@ -189,7 +189,7 @@ def test_each_failure_that_stops_a_run_says_what_to_do():
     assert "8192 tokens" in lines(client(small))[0] and "--ctx-size" in lines(client(small))[0]
 
 
-def other(kind, loaded=32768, read=20100, words=None, content=None, thinking="", slow=False, counts=None):
+def other(kind, loaded=32768, read=20100, words=None, content=None, thinking="", slow=False, counts=None, studio=None, parallel=1):
     """A server that is not llama.cpp: it answers the chat address and its own listing, and none of llama.cpp's pages.
     It gives back the code words it was sent, unless `words` says which."""
     def answer(req):
@@ -199,6 +199,10 @@ def other(kind, loaded=32768, read=20100, words=None, content=None, thinking="",
             return httpx.Response(200, json={"data": [{"id": "m"}]})
         if req.url.path == "/api/ps" and kind == "ollama" and loaded:
             return httpx.Response(200, json={"models": [{"name": "m:latest", "context_length": loaded}]})
+        if req.url.path == "/api/v1/models" and studio:           # LM Studio's own listing: what each model is loaded with
+            return httpx.Response(200, json={"models": [{"type": "embedding", "key": "e", "loaded_instances": []},
+                {"type": "llm", "key": "file-m", "loaded_instances": [{"id": "m", "config": {"context_length": studio, "parallel": parallel}},
+                                                                       {"id": "m:2", "config": {"context_length": 2048}}]}]})
         if req.url.path == "/v1/chat/completions":
             if slow:
                 raise httpx.ReadTimeout("too long")
@@ -210,6 +214,8 @@ def other(kind, loaded=32768, read=20100, words=None, content=None, thinking="",
             text = content if content is not None else json.dumps({"words": asked if words is None else words})
             return httpx.Response(200, json={"choices": [{"message": {"content": text, "reasoning_content": thinking}}],
                                              "usage": {"prompt_tokens": read if len(asked) > 1 else 30}})
+        if studio:                                  # LM Studio answers 200 with an error to every address it does not have
+            return httpx.Response(200, json={"error": f"Unexpected endpoint or method. (GET {req.url.path})"})
         return httpx.Response(404)
     return httpx.Client(transport=httpx.MockTransport(answer))
 
@@ -245,6 +251,40 @@ def test_another_server_is_tried_with_one_long_request_whose_code_words_must_all
     assert not out["ok"] and "too slow" in lines[0]
     out, lines = tried(other("other", thinking="Let me see."))                        # recorded, and no reason to refuse
     assert out["ok"] and by(out)["model_thinking_off"]["ok"] is False
+
+
+def test_lm_studio_is_asked_what_context_the_model_is_loaded_with():
+    counts = []
+    out, lines = tried(other("other", studio=24576, counts=counts))
+    assert out["ok"] and lines == [] and by(out)["model_props"]["value"]["n_ctx"] == 24576 and counts == [1]       # one short request, no long one
+    out, lines = tried(other("other", studio=8192, parallel=4))    # LM Studio's own choice for a model loaded by its first request
+    assert not out["ok"] and "loaded with 8192" in lines[0] and "lms load m --context-length 24576 --parallel 1 --gpu max" in lines[0]
+    counts = []
+    out, lines = tried(other("other", studio=24576, parallel=4, counts=counts))       # room enough, shared by four at once: the long request decides
+    assert out["ok"] and by(out)["model_props"]["value"]["n_ctx"] is None and counts == [1, 5]
+    assert pf.loaded_context("http://s", other("other", studio=8192), "file-m", "other") == 2048       # by the file's entry: the smallest of its copies
+    assert pf.loaded_context("http://s", other("other", studio=8192), "m:2", "other") == 2048
+    assert pf.loaded_context("http://s", other("other", studio=8192), "another", "other") is None
+    for odd in ([], "x", 3, None, {"models": 3}, {"models": [None]}, {"models": [{"loaded_instances": 3}]}, {"models": [{"key": "m", "loaded_instances": [{"config": "x"}]}]}):
+        http = httpx.Client(transport=httpx.MockTransport(lambda req, odd=odd: httpx.Response(200, json=odd)))
+        assert pf.loaded_context("http://s", http, "m", "other") is None
+
+
+def test_the_check_and_a_run_take_a_server_for_the_same_thing():
+    """Test the check and a run take a server for the same thing."""
+    def kinds(answer):
+        out = pf.run_checks(URL, model="m", held_by_run=True, try_lock=lambda: "", web=False, this_machine=False,
+                            http=httpx.Client(transport=httpx.MockTransport(answer)), run=commands())
+        v = by(out)["model_health"]["value"]
+        return llm.server_kind(URL, transport=httpx.MockTransport(answer)), (v.get("server") if isinstance(v, dict) and v.get("server") else "llama.cpp")
+    served = {"studio": other("other", studio=24576)._transport.handler, "ollama": other("ollama")._transport.handler, "plain": other("other")._transport.handler,
+              "llama": lambda req: httpx.Response(200, json={"status": "ok"}) if req.url.path == "/health" else httpx.Response(404),
+              "loading": lambda req: httpx.Response(503, json={"error": {"message": "Loading model"}}),
+              "odd type": lambda req: httpx.Response(200, content=b'{"status": "ok"}', headers={"content-type": "text/json"}) if req.url.path == "/health"
+                          else other("other")._transport.handler(req)}
+    want = {"studio": "other", "ollama": "ollama", "plain": "other", "llama": "llama.cpp", "loading": "llama.cpp", "odd type": "other"}
+    for name, answer in served.items():
+        assert kinds(answer) == (want[name], want[name]), name
 
 
 def test_a_command_that_runs_its_checks_twice_tries_the_server_once():

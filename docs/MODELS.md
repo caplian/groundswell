@@ -37,8 +37,9 @@ Ollama works too (measured with version 0.40.19 and the Gemma model above). The 
 the model is loaded with and refuses to start under 20,000 tokens, because Ollama cuts a longer request short
 without saying so.
 
-LM Studio doesn't work with version 0.1.2: the check passes and then the run gathers nothing. That's fixed in the
-next version.
+LM Studio works from version 0.1.3, and the program asks it the same question. It was measured with its headless
+version (llmster 0.1.6) and the same Gemma model. Don't use it with 0.1.2: that version passed its check with
+LM Studio and then gathered nothing.
 
 Other servers with the same kind of address get one long test request before a run. That's untested.
 

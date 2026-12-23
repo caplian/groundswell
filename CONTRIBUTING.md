@@ -13,7 +13,8 @@ per issue is easiest to follow.
 **The program failed, or a step in a guide didn't work.** Tell me the command, the last lines it printed, what
 `groundswell check` says, your system and the version (`pip show groundswell`).
 
-**You ran it somewhere I haven't.** A whole investigation on Windows, a single 24 GB card, another model. Reports that it just worked are useful too.
+**You ran it somewhere I haven't.** A whole investigation on Windows, a single 24 GB card, LM Studio's desktop app,
+another model. Reports that it just worked are useful too.
 
 Before you paste a report or a log, read it through. The pages a report quotes are public, but the question is yours.
 

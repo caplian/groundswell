@@ -45,7 +45,7 @@ card also drives your screen: leave about 1 GB of it free. A browser with video 
 the server in the middle of an investigation.
 
 ## 2. The model server
-Two ways. Ollama is the shorter one on Windows.
+Three ways. Ollama is the shorter one on Windows.
 
 ### A. Ollama
 **Measured on Linux** with Ollama 0.40.19 and Gemma 4 12B: the same 25 saved pages read through it gave 94 claims kept (92 through llama.cpp), about 5 seconds a page, no reply lost; and one whole investigation ran through it from question to report in 14.6 minutes, 119 requests, none lost. **On Windows: untested.**
@@ -70,10 +70,25 @@ setx OLLAMA_CONTEXT_LENGTH 24576
 Then quit Ollama (its icon near the clock, *Quit Ollama*) and start it again from the Start menu. Ollama's address is
 `http://127.0.0.1:11434`, and the model's name in step 5 is `gemma-4-12b`.
 
-LM Studio: the program tries it with one long request and says what to fix. **Untested.** Load the model there with
-a context length of 24,576 and thinking off, start its local server, and use the address it shows.
+### B. LM Studio
+It needs version 0.1.3 of this program or later (`groundswell --version` says which you have; `pipx install --force git+https://github.com/caplian/groundswell` brings the latest). **Measured on Linux** with LM Studio's version without a
+window (llmster 0.1.6) and Gemma 4 12B: the same 25 saved pages read through it gave 91 claims kept (90 through llama.cpp without the draft file, 92 with it), about 5 seconds a page, no reply lost; and one whole investigation ran through it from question to report in 14.8 minutes, 171 requests, none lost. **On Windows: untested.**
 
-### B. llama.cpp
+Install LM Studio from <https://lmstudio.ai>, open it once, then close PowerShell and open it again. Download the
+Gemma file as in A and, from that same folder:
+```
+lms import "$PWD\gemma-4-12b-it-qat-q4_0.gguf" --user-repo local/gemma-4-12b -y
+lms load gemma-4-12b --context-length 24576 --parallel 1 --gpu max
+lms server start
+```
+The first line moves the file into LM Studio's own folder. LM Studio's address is `http://127.0.0.1:1234`, and the
+model's name in step 5 is `gemma-4-12b` (`lms ls` shows it). The same can be done in LM Studio's window: load the
+model with a context length of 24,576 and start the server in its *Developer* page. Left to itself LM Studio loads a
+model at the first request with too little room (8,192 tokens, measured on Linux): the program asks LM Studio what
+the model is loaded with and refuses to start under 20,000, with the commands that fix it. **After a restart of the
+machine** run the second and third lines again (the import is done once).
+
+### C. llama.cpp
 ```
 winget install llama.cpp
 ```
@@ -143,7 +158,7 @@ With Ollama:
 ```
 groundswell check --model http://127.0.0.1:11434 --model-name MODEL --exa-key-file $HOME\exa-key.txt
 ```
-With llama.cpp the address is `http://127.0.0.1:8080`. `MODEL` is the name you gave in step 2: `gemma-4-12b` with
+With llama.cpp the address is `http://127.0.0.1:8080`, with LM Studio `http://127.0.0.1:1234`. `MODEL` is the name you gave in step 2: `gemma-4-12b` with
 the commands above (`qwen3.8-27b` with the 27B of SETUP.md). The model server must be running. The check makes one
 search (about half a cent) and prints one line for each thing to fix. With nothing to fix it saves the settings in
 `.config\groundswell\config.toml` in your own folder, and the next commands need no options.
@@ -166,7 +181,10 @@ on the source page.
 - **`groundswell` is not recognised:** open a new PowerShell window; if it still is not, run `py -m pipx ensurepath`
   again and sign out and in.
 - **`check` says the server cuts long requests, or names a context under 20,000:** the model was loaded with too
-  little room. Ollama: set the context as in step 2 and start Ollama again. llama.cpp: `--ctx-size 24576`.
+  little room. Ollama: set the context as in step 2 and start Ollama again. llama.cpp: `--ctx-size 24576`. LM Studio:
+  `lms unload --all`, then the `lms load` line of step 2.
+- **`lms` is not recognised:** open LM Studio once and a new PowerShell window; if it still is not, LM Studio's own
+  remedy is `cmd /c %USERPROFILE%\.lmstudio\bin\lms.exe bootstrap` (**untested**).
 - **The server stops in the middle:** the card ran out of memory. Close what else uses it and start the server again.
   If it stopped during the writing, the same `report` command with the same `--out` goes on from where it stopped.
   If it stopped during the gathering, a new run makes its searches, and pays for them, again.

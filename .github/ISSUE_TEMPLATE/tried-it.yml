@@ -1,5 +1,5 @@
 name: I ran it somewhere it was never tried
-description: Windows, a single 24 GB card, another model. Reports that it just worked are useful too
+description: Windows, a single 24 GB card, LM Studio's desktop app, another model. Reports that it just worked are useful too
 labels: ["documentation"]
 body:
   - type: input
